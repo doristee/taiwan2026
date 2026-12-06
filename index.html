@@ -119,7 +119,7 @@
     // 0. 核心常數與設定（免密碼、免設定、自動同步）
     // =========================================================================
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbxCIyaxQ01cAIqHpqHPnk8Lv8Oea2cdvTL1Rr6R5_-dxg6EAdNeKlAqz5ZUDVGcAjpr/exec';
-    const STORAGE_KEY = 'taiwan_trip_2026_autosync_v3';
+    const STORAGE_KEY = 'taiwan_trip_2026_autosync_v4';
     const DEFAULT_TRIP_YEAR = 2026;
     const ALL_GROUPS = ['有志', '志權', '雅莉'];
 
@@ -129,9 +129,15 @@
       { day: 3, date: '12/10 (四)', short: '12/10 阿里山', title: '前往阿里山森林遊樂區', stay: '阿里山森林遊樂區內飯店' },
       { day: 4, date: '12/11 (五)', short: '12/11 返高雄', title: '阿里山日出 & 返回高雄', stay: '高雄市區' },
       { day: 5, date: '12/12 (六)', short: '12/12 屏東恆春', title: '屏東朋友拜訪 & 佛陀紀念館 & 恆春夕陽', stay: '恆春住宿民宿' },
-      { day: 6, date: '12/13 (日)', short: '12/13 恆春墾丁', title: '恆春半島生態與地標深度遊', stay: '恆春住宿民宿' },
+      { day: 6, date: '12/13 (日)', short: '12/13 墾丁恆春', title: '恆春半島生態與地標深度遊', stay: '恆春住宿民宿' },
       { day: 7, date: '12/14 (一)', short: '12/14 返程', title: '墾丁返回高雄 & 回程吉隆坡', stay: '返抵吉隆坡' }
     ];
+
+    const CAT_STYLE = {
+      '油錢與交通': { icon: '⛽', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+      '餐飲費用': { icon: '🍽️', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      '門票與其他': { icon: '🎫', cls: 'bg-sky-50 text-sky-700 border-sky-200' }
+    };
 
     // =========================================================================
     // 1. 預設初始資料（僅在雲端完全為空時執行 seed）
@@ -216,7 +222,7 @@
       modalOpen: false
     };
 
-    // 開銷彈窗暫存狀態（用於多選分攤組別與智慧預設判斷）
+    // 開銷彈窗暫存狀態
     let expenseModalState = {
       splitGroups: ['有志', '志權'],
       userTouchedSplit: false,
@@ -363,8 +369,6 @@
     // =========================================================================
     // 4. 共用工具函式（分類相容、分攤組別預設、日期排序鍵、格式化、Toast、彈窗）
     // =========================================================================
-
-    /** 標準化開銷分類（相容舊版「油錢交通」「門票/其他」與新版「油錢與交通」「門票與其他」） */
     function normalizeCategory(cat) {
       const s = String(cat || '');
       if (s.includes('餐')) return '餐飲費用';
@@ -372,7 +376,6 @@
       return '門票與其他';
     }
 
-    /** 標準化代墊人（相容舊資料「有志/婉麗」或「婉麗」皆歸入「有志」） */
     function normalizePayer(payer) {
       const s = String(payer || '').trim();
       if (s === '志權') return '志權';
@@ -380,14 +383,12 @@
       return '有志';
     }
 
-    /** 依分類取得智慧預設分攤組別 */
     function getDefaultSplitGroupsByCategory(category) {
       return normalizeCategory(category) === '餐飲費用'
         ? ['有志', '志權']
         : ['有志', '志權', '雅莉'];
     }
 
-    /** 取得某筆開銷實際生效的分攤組別陣列（相容舊資料無 splitGroups 欄位） */
     function getEffectiveSplitGroups(exp) {
       if (Array.isArray(exp.splitGroups) && exp.splitGroups.length > 0) {
         const cleaned = exp.splitGroups
@@ -454,7 +455,7 @@
       }, 2200);
     }
 
-    function copyText(text) {
+    function copyText(text, successMsg = '已複製到剪貼簿，可直接貼到 LINE！') {
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -465,7 +466,7 @@
         ta.select();
         const ok = document.execCommand('copy');
         document.body.removeChild(ta);
-        showToast(ok ? '已複製結算明細，可直接貼到 LINE！' : '複製失敗');
+        showToast(ok ? successMsg : '複製失敗');
       } catch (e) {
         showToast('複製失敗');
       }
@@ -531,12 +532,10 @@
         });
       });
 
-      // 計算各組淨差額（已代墊 - 應分攤：正數應收回，負數應支付）
       ALL_GROUPS.forEach(g => {
         groups[g].net = groups[g].paid - groups[g].share;
       });
 
-      // 產生最簡化轉帳建議（貪婪配對：應支付者 → 應收回者）
       const debtors = [];
       const creditors = [];
       ALL_GROUPS.forEach(g => {
@@ -562,6 +561,71 @@
       }
 
       return { totalPublic, fuelAndOther, mealTotal, groups, transfers };
+    }
+
+    /** 整理單一組別的每日分攤細項與其他代墊紀錄（供查帳彈窗與 LINE 複製使用） */
+    function buildGroupAuditData(groupKey) {
+      const s = calcExpenseSettlement();
+      const summary = s.groups[groupKey] || { name: groupKey, sub: '', share: 0, paid: 0, count: 0, net: 0 };
+
+      const dayMap = new Map();
+      const otherPaidItems = [];
+
+      const sortedExpenses = [...data.expenses]
+        .filter(e => (Number(e.amount) || 0) > 0)
+        .sort((a, b) => Number(a.day) - Number(b.day));
+
+      sortedExpenses.forEach(exp => {
+        const day = Number(exp.day) || 1;
+        const amt = Number(exp.amount) || 0;
+        const cat = normalizeCategory(exp.category);
+        const payer = normalizePayer(exp.payer);
+        const split = getEffectiveSplitGroups(exp);
+        const isParticipant = split.includes(groupKey);
+        const isPayer = payer === groupKey;
+
+        if (isParticipant) {
+          const shareAmt = amt / split.length;
+          if (!dayMap.has(day)) {
+            const meta = DAY_META.find(d => d.day === day);
+            dayMap.set(day, {
+              day,
+              dateText: meta ? meta.date : `Day ${day}`,
+              dayShareTotal: 0,
+              items: []
+            });
+          }
+          const dayEntry = dayMap.get(day);
+          dayEntry.dayShareTotal += shareAmt;
+          dayEntry.items.push({
+            id: exp.id,
+            day,
+            cat,
+            title: exp.title || exp.note || '未填寫項目',
+            note: exp.title ? (exp.note || '') : '',
+            amount: amt,
+            split,
+            payer,
+            isPayer,
+            shareAmt
+          });
+        } else if (isPayer) {
+          const meta = DAY_META.find(d => d.day === day);
+          otherPaidItems.push({
+            id: exp.id,
+            day,
+            dateText: meta ? meta.date : `Day ${day}`,
+            cat,
+            title: exp.title || exp.note || '未填寫項目',
+            note: exp.title ? (exp.note || '') : '',
+            amount: amt,
+            split
+          });
+        }
+      });
+
+      const days = Array.from(dayMap.values()).sort((a, b) => a.day - b.day);
+      return { summary, days, otherPaidItems };
     }
 
     function calcStayStats() {
@@ -725,12 +789,6 @@
         : data.expenses.filter(e => Number(e.day) === ui.expenseFilterDay);
       list.sort((a, b) => Number(a.day) - Number(b.day));
 
-      const catMeta = {
-        '油錢與交通': { icon: '⛽', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-        '餐飲費用': { icon: '🍽️', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-        '門票與其他': { icon: '🎫', cls: 'bg-sky-50 text-sky-700 border-sky-200' }
-      };
-
       return `
         <!-- 頂部 3 張統計卡 -->
         <div class="grid grid-cols-3 gap-2 mb-3">
@@ -776,7 +834,7 @@
             </div>
           ` : list.map(exp => {
             const normCat = normalizeCategory(exp.category);
-            const cm = catMeta[normCat] || catMeta['門票與其他'];
+            const cm = CAT_STYLE[normCat] || CAT_STYLE['門票與其他'];
             const payer = normalizePayer(exp.payer);
             const split = getEffectiveSplitGroups(exp);
             const amt = Number(exp.amount) || 0;
@@ -945,7 +1003,7 @@
       `;
     }
 
-    // ==================== 分頁 4：分攤結算（依各筆 splitGroups 精準計算） ====================
+    // ==================== 分頁 4：分攤結算（支援點擊組別查看每日查帳明細） ====================
     function renderSettlementTab() {
       const s = calcExpenseSettlement();
       const stays = calcStayStats();
@@ -982,9 +1040,12 @@
           `}
         </div>
 
-        <!-- 各組公費結算明細 -->
+        <!-- 各組公費結算明細（可點擊開啟每日查帳彈窗） -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">🧾 各組公費明細（不含住宿費）</h3>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">🧾 各組公費明細（不含住宿費）</h3>
+            <span class="text-[11px] text-[#0f766e] font-medium">點擊組別查帳</span>
+          </div>
           <div class="space-y-2.5">
             ${ALL_GROUPS.map(gKey => {
               const g = s.groups[gKey];
@@ -997,21 +1058,25 @@
                 : (netRounded < 0 ? `應支付 ${fmtMoney(Math.abs(netRounded))}` : '已結清 $0');
 
               return `
-                <div class="rounded-xl border border-slate-200 p-3">
+                <button type="button" onclick="openGroupAuditModal('${gKey}')"
+                  class="w-full text-left rounded-2xl border border-slate-200 hover:border-teal-400 active:scale-[0.99] bg-white hover:bg-teal-50/20 p-3.5 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                   <div class="flex items-center justify-between gap-2">
-                    <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="text-sm font-bold text-slate-900">${esc(g.name)}</span>
-                      ${g.sub ? `<span class="text-[11px] text-slate-500 ml-1">(${esc(g.sub)})</span>` : ''}
-                      <span class="text-[11px] text-slate-400 ml-1.5">參與 ${g.count} 筆</span>
+                      ${g.sub ? `<span class="text-[11px] text-slate-500">(${esc(g.sub)})</span>` : ''}
+                      <span class="text-[11px] text-slate-400">參與 ${g.count} 筆</span>
                     </div>
-                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${badgeCls}">${badgeText}</span>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${badgeCls}">${badgeText}</span>
                   </div>
-                  <div class="grid grid-cols-3 gap-1 mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+                  <div class="grid grid-cols-3 gap-1 mt-2.5 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600">
                     <div>應分攤總額<br><strong class="text-slate-900">${fmtMoney(g.share)}</strong></div>
                     <div>已代墊總額<br><strong class="text-[#0f766e]">${fmtMoney(g.paid)}</strong></div>
                     <div>結算差額<br><strong class="${netRounded >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${netRounded >= 0 ? '+' : '-'}${fmtMoney(Math.abs(netRounded))}</strong></div>
                   </div>
-                </div>
+                  <div class="mt-2 pt-2 border-t border-dashed border-slate-100 flex items-center justify-end text-xs font-semibold text-[#0f766e]">
+                    <span>查帳明細 ›</span>
+                  </div>
+                </button>
               `;
             }).join('')}
           </div>
@@ -1040,11 +1105,11 @@
           </div>
         </div>
 
-        <!-- 一鍵複製 LINE 結算明細與匯出 CSV -->
+        <!-- 一鍵複製全部結算明細與匯出 CSV -->
         <div class="grid grid-cols-1 gap-2.5">
           <button type="button" onclick="copyLineSettlement()"
             class="w-full py-3.5 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md transition">
-            📋 一鍵複製 LINE 結算明細
+            📋 複製全部結算明細（LINE 格式）
           </button>
           <button type="button" onclick="exportCSV()"
             class="w-full py-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-bold text-sm border border-slate-200 shadow-sm transition">
@@ -1053,6 +1118,181 @@
         </div>
       `;
     }
+
+    // ==================== 個人每日分攤查帳明細彈窗 ====================
+    window.openGroupAuditModal = function(groupKey) {
+      const { summary, days, otherPaidItems } = buildGroupAuditData(groupKey);
+      const displayName = summary.sub ? `${summary.name}（${summary.sub}）` : summary.name;
+      const netRounded = Math.round(summary.net);
+      const netLabel = netRounded > 0
+        ? `應收回 ${fmtMoney(netRounded)}`
+        : (netRounded < 0 ? `應支付 ${fmtMoney(Math.abs(netRounded))}` : '已結清 $0');
+      const netCls = netRounded > 0
+        ? 'text-emerald-700'
+        : (netRounded < 0 ? 'text-rose-600' : 'text-slate-700');
+
+      openModal(`
+        <!-- 彈窗固定標題與摘要列 -->
+        <div class="px-5 pt-4 pb-3 border-b border-slate-100 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">${esc(displayName)} 每日分攤查帳明細</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">參與分攤共 ${summary.count} 筆（依日期由早到晚排列）</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm font-bold shrink-0">✕</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mt-3 bg-slate-50 rounded-2xl p-2.5 border border-slate-200/70 text-center">
+            <div>
+              <div class="text-[10px] text-slate-500">應分攤總額</div>
+              <div class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">${fmtMoney(summary.share)}</div>
+            </div>
+            <div class="border-x border-slate-200">
+              <div class="text-[10px] text-slate-500">已代墊總額</div>
+              <div class="text-xs sm:text-sm font-bold text-[#0f766e] mt-0.5">${fmtMoney(summary.paid)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-500">結算差額</div>
+              <div class="text-xs sm:text-sm font-bold mt-0.5 ${netCls}">${netLabel}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 可捲動的每日明細清單 -->
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          ${days.length === 0 ? `
+            <div class="bg-slate-50 rounded-2xl p-8 text-center border border-dashed border-slate-300">
+              <div class="text-2xl mb-1.5">🧾</div>
+              <div class="text-sm font-bold text-slate-700">${esc(summary.name)} 目前尚無需分攤的開銷</div>
+              <div class="text-xs text-slate-400 mt-1">在「每日開銷」記帳並勾選此組別後，明細將自動顯示於此。</div>
+            </div>
+          ` : days.map(dayGroup => `
+            <div>
+              <div class="flex items-center justify-between bg-teal-50/80 border border-teal-100 rounded-xl px-3 py-2 mb-2">
+                <span class="text-xs font-bold text-[#0f766e]">Day ${dayGroup.day} (${esc(dayGroup.dateText)})</span>
+                <span class="text-xs font-bold text-[#0f766e]">當日應攤小計 ${fmtMoney(dayGroup.dayShareTotal)}</span>
+              </div>
+              <div class="space-y-2">
+                ${dayGroup.items.map(it => {
+                  const cm = CAT_STYLE[it.cat] || CAT_STYLE['門票與其他'];
+                  return `
+                    <div class="bg-white rounded-xl p-3 border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border ${cm.cls}">${cm.icon} ${esc(it.cat)}</span>
+                            ${it.isPayer
+                              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">由本組代墊</span>`
+                              : `<span class="text-[10px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">代墊：${esc(it.payer)}</span>`
+                            }
+                          </div>
+                          <div class="text-sm font-bold text-slate-900 mt-1 break-words">${esc(it.title)}</div>
+                          ${it.note ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(it.note)}</div>` : ''}
+                          <div class="text-[11px] text-slate-500 mt-1">
+                            總額 ${fmtMoney(it.amount)} ÷ ${it.split.length}組（${esc(it.split.join('、'))}）
+                          </div>
+                        </div>
+                        <div class="text-right shrink-0 pl-2">
+                          <div class="text-[10px] text-slate-400">應攤</div>
+                          <div class="text-sm font-bold text-[#0f766e]">${fmtMoney(it.shareAmt)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+
+          <!-- 若有代墊但未參與分攤的紀錄，補充列出確保 100% 對帳 -->
+          ${otherPaidItems.length > 0 ? `
+            <div class="pt-2 border-t border-slate-200">
+              <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-2">
+                <span class="text-xs font-bold text-amber-900">💳 其他代墊紀錄（不參與分攤）</span>
+                <span class="text-xs font-bold text-amber-800">${otherPaidItems.length} 筆</span>
+              </div>
+              <div class="space-y-2">
+                ${otherPaidItems.map(it => {
+                  const cm = CAT_STYLE[it.cat] || CAT_STYLE['門票與其他'];
+                  return `
+                    <div class="bg-amber-50/40 rounded-xl p-3 border border-amber-200/70">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[10px] font-bold text-[#0f766e] bg-teal-50 px-2 py-0.5 rounded-md">Day ${it.day} (${esc(it.dateText)})</span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border ${cm.cls}">${cm.icon} ${esc(it.cat)}</span>
+                          </div>
+                          <div class="text-sm font-bold text-slate-900 mt-1 break-words">${esc(it.title)}</div>
+                          ${it.note ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(it.note)}</div>` : ''}
+                          <div class="text-[11px] text-slate-500 mt-1">
+                            由 ${esc(it.split.join('、'))} 分攤（本組應攤 $0）
+                          </div>
+                        </div>
+                        <div class="text-right shrink-0 pl-2">
+                          <div class="text-[10px] text-emerald-700">本組代墊</div>
+                          <div class="text-sm font-bold text-emerald-700">+${fmtMoney(it.amount)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 彈窗固定底部按鈕列 -->
+        <div class="px-5 py-3.5 border-t border-slate-100 bg-white flex gap-2 shrink-0 safe-bottom">
+          <button type="button" onclick="copyGroupAuditLine('${groupKey}')"
+            class="flex-1 py-3 rounded-xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm transition">
+            📋 複製 ${esc(summary.name)} 每日明細（LINE 格式）
+          </button>
+          <button type="button" onclick="closeModal()"
+            class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
+            關閉
+          </button>
+        </div>
+      `);
+    };
+
+    window.copyGroupAuditLine = function(groupKey) {
+      const { summary, days, otherPaidItems } = buildGroupAuditData(groupKey);
+      const displayName = summary.sub ? `${summary.name}(${summary.sub})` : summary.name;
+      const netRounded = Math.round(summary.net);
+      const netText = netRounded > 0
+        ? `應收回 ${fmtMoney(netRounded)}`
+        : (netRounded < 0 ? `應支付 ${fmtMoney(Math.abs(netRounded))}` : '已結清 $0');
+
+      const lines = [
+        `【寶島旅遊 2026｜${displayName} 每日分攤明細】`,
+        `應分攤總額：${fmtMoney(summary.share)}（參與 ${summary.count} 筆）`,
+        `已代墊總額：${fmtMoney(summary.paid)}`,
+        `結算結果：${netText}`,
+        ''
+      ];
+
+      if (days.length === 0) {
+        lines.push('目前尚無需分攤的公費項目。');
+      } else {
+        days.forEach(d => {
+          lines.push(`📅 Day ${d.day} (${d.dateText})｜當日小計 ${fmtMoney(d.dayShareTotal)}`);
+          d.items.forEach(it => {
+            const payerTag = it.isPayer ? '【由本組代墊】' : `（代墊：${it.payer}）`;
+            lines.push(`  • ${it.title}：應攤 ${fmtMoney(it.shareAmt)}（總額 ${fmtMoney(it.amount)} ÷ ${it.split.length}組）${payerTag}`);
+          });
+          lines.push('');
+        });
+      }
+
+      if (otherPaidItems.length > 0) {
+        lines.push('💳 其他代墊紀錄（不參與分攤）：');
+        otherPaidItems.forEach(it => {
+          lines.push(`  • Day ${it.day} ${it.title}：代墊 ${fmtMoney(it.amount)}（由 ${it.split.join('、')} 分攤）`);
+        });
+      }
+
+      copyText(lines.join('\n').trim(), `已複製 ${summary.name} 每日明細，可直接貼到 LINE！`);
+    };
 
     // =========================================================================
     // 7. 互動操作與編輯彈窗
@@ -1438,7 +1678,7 @@
     };
 
     // =========================================================================
-    // 8. 複製 LINE 結算明細 & 匯出開銷 CSV
+    // 8. 複製全部 LINE 結算明細 & 匯出開銷 CSV
     // =========================================================================
     window.copyLineSettlement = function() {
       const s = calcExpenseSettlement();
@@ -1470,7 +1710,7 @@
           return `• ${m}：待繳 ${fmtMoney(st.unpaid)}${st.pending > 0 ? `（另有 ${st.pending} 筆待補價）` : ''}`;
         })
       ];
-      copyText(lines.join('\n'));
+      copyText(lines.join('\n'), '已複製全部結算明細，可直接貼到 LINE！');
     };
 
     window.exportCSV = function() {
