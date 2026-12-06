@@ -23,38 +23,51 @@
   <style>
     body {
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f8fafc;
+      background-color: #f6f7f8;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
     }
-    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
-    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
-    .main-pad { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-top {
+      padding-top: max(0.85rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .main-pad {
+      padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
     @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0.6; }
+      from { transform: translateY(100%); opacity: 0.7; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
+    .animate-slide-up {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-  <!-- ==================== 頁首與同步狀態列 ==================== -->
-  <header class="sticky top-0 z-30 bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white shadow-md safe-top">
-    <div class="max-w-lg mx-auto px-4 pb-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <h1 class="text-lg font-bold tracking-wide truncate">寶島旅遊 2026</h1>
-          <p class="text-xs text-teal-100 mt-0.5">12/8–12/14</p>
-        </div>
-        <button id="btnSyncStatus" type="button"
-          class="shrink-0 inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-xs font-semibold px-3 py-2 rounded-full border border-white/25">
-          🔄 同步中...
-        </button>
+  <!-- ==================== 頂部深綠色標題列與輕量同步狀態膠囊 ==================== -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-[#0f766e] to-[#0d9488] text-white shadow-md safe-top">
+    <div class="max-w-lg mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-bold tracking-wide truncate">寶島旅遊 2026</h1>
+        <p class="text-xs text-teal-100 mt-0.5">12/8–12/14</p>
       </div>
+      <!-- 點擊可手動強制重新同步 -->
+      <button id="btnSyncPill" type="button"
+        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 transition">
+        <span id="syncIcon" class="leading-none">🔄</span>
+        <span id="syncLabel">同步中...</span>
+      </button>
     </div>
   </header>
 
@@ -62,7 +75,7 @@
   <main id="appMain" class="flex-1 max-w-lg w-full mx-auto px-3.5 pt-3.5 main-pad"></main>
 
   <!-- ==================== 底部固定 4 分頁導覽列 ==================== -->
-  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom">
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom">
     <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
       <button type="button" data-tab="itinerary" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -91,23 +104,24 @@
     </div>
   </nav>
 
-  <!-- ==================== 通用彈窗容器 ==================== -->
+  <!-- ==================== 通用底部彈窗容器 ==================== -->
   <div id="modalOverlay" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div id="modalBox" class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"></div>
   </div>
 
   <!-- ==================== 輕量提示 Toast ==================== -->
-  <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
     <div id="toastMsg" class="bg-slate-900/90 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg whitespace-nowrap"></div>
   </div>
 
   <script>
     // =========================================================================
-    // 0. 雲端同步網址（零設定、全自動同步）
+    // 0. 內建 Google Apps Script 連線網址（免密碼、免設定、即開即同步）
     // =========================================================================
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxCIyaxQ01cAIqHpqHPnk8Lv8Oea2cdvTL1Rr6R5_-dxg6EAdNeKlAqz5ZUDVGcAjpr/exec";
-
-    const STORAGE_DATA_KEY = "taiwan_trip_2026_autosync_data_v1";
+    const STORAGE_KEY = "taiwan_trip_2026_autosync_v2";
+    const SPLIT_KEY = "taiwan_trip_2026_split_v2";
+    const DEFAULT_TRIP_YEAR = 2026;
 
     const DAY_META = [
       { day: 1, date: "12/8 (二)", short: "12/8 高雄", title: "抵達高雄 & 高雄順路精華遊", stay: "高雄市區" },
@@ -115,104 +129,97 @@
       { day: 3, date: "12/10 (四)", short: "12/10 阿里山", title: "前往阿里山森林遊樂區", stay: "阿里山森林遊樂區內飯店" },
       { day: 4, date: "12/11 (五)", short: "12/11 返高雄", title: "阿里山日出 & 返回高雄", stay: "高雄市區" },
       { day: 5, date: "12/12 (六)", short: "12/12 屏東恆春", title: "屏東朋友拜訪 & 佛陀紀念館 & 恆春夕陽", stay: "恆春住宿民宿" },
-      { day: 6, date: "12/13 (日)", short: "12/13 墾丁恆春", title: "恆春半島生態與地標深度遊", stay: "恆春住宿民宿" },
+      { day: 6, date: "12/13 (日)", short: "12/13 恆春墾丁", title: "恆春半島生態與地標深度遊", stay: "恆春住宿民宿" },
       { day: 7, date: "12/14 (一)", short: "12/14 返程", title: "墾丁返回高雄 & 回程吉隆坡", stay: "返抵吉隆坡" }
     ];
 
     // =========================================================================
-    // 1. 初始預設資料（完整 7 天行程 + 8 筆住宿明細）
+    // 1. 預設初始資料（僅於雲端完全為空時作為種子資料）
     // =========================================================================
     function getDefaultData() {
       return {
         itinerary: [
-          // Day 1: 12/8 高雄
-          { id: "it-1-1", day: 1, time: "07:30", title: "抵達高雄小港國際機場 (KHH)", note: "辦理入境手續、提取行李", done: false, editor: "預設" },
-          { id: "it-1-2", day: 1, time: "08:30", title: "飯店寄放行李", note: "先至高雄市區住宿地點寄放行李", done: false, editor: "預設" },
-          { id: "it-1-3", day: 1, time: "10:00", title: "蓮池潭（龍虎塔）", note: "北高雄景點，龍口進、虎口出祈福", done: false, editor: "預設" },
-          { id: "it-1-4", day: 1, time: "12:00", title: "高雄市區素食午餐", note: "享用在地素食美食，稍作休息", done: false, editor: "預設" },
-          { id: "it-1-5", day: 1, time: "14:00", title: "衛武營國家藝術文化中心", note: "欣賞流線建築與戶外大草坡", done: false, editor: "預設" },
-          { id: "it-1-6", day: 1, time: "16:00", title: "駁二藝術特區 & 高雄流行音樂中心", note: "港灣文創園區散步吹海風", done: false, editor: "預設" },
-          { id: "it-1-7", day: 1, time: "18:00", title: "旗津海岸公園夕陽", note: "搭鼓山渡輪前往旗津賞落日", done: false, editor: "預設" },
-          { id: "it-1-8", day: 1, time: "20:00", title: "瑞豐夜市", note: "高雄超人氣夜市美食與遊戲", done: false, editor: "預設" },
+          { id: "it-1-1", day: 1, time: "07:30", title: "高雄小港國際機場 (KHH)", note: "抵達辦理入境手續、提取行李", done: false },
+          { id: "it-1-2", day: 1, time: "08:30", title: "高雄市區飯店寄放行李", note: "先至住宿地點辦理寄放手續", done: false },
+          { id: "it-1-3", day: 1, time: "10:00", title: "蓮池潭（龍虎塔）", note: "北高雄景點，體驗龍口進、虎口出祈福文化", done: false },
+          { id: "it-1-4", day: 1, time: "12:00", title: "高雄素食午餐", note: "享用在地素食美食，稍作休息", done: false },
+          { id: "it-1-5", day: 1, time: "14:00", title: "衛武營國家藝術文化中心", note: "欣賞前衛流線建築與戶外大草坡", done: false },
+          { id: "it-1-6", day: 1, time: "16:00", title: "駁二藝術特區 & 高雄流行音樂中心", note: "港灣文創園區散步感受海風與港埠美景", done: false },
+          { id: "it-1-7", day: 1, time: "18:00", title: "旗津海岸公園（夕陽）", note: "搭乘鼓山渡輪前往旗津，欣賞黑沙灘落日", done: false },
+          { id: "it-1-8", day: 1, time: "20:00", title: "瑞豐夜市", note: "指定夜市：體驗高雄超人氣夜市美食與遊戲", done: false },
 
-          // Day 2: 12/9 台南 & 夜宿嘉義
-          { id: "it-2-1", day: 2, time: "08:30", title: "高雄出發前往台南", note: "北上展開台南古都一日遊", done: false, editor: "預設" },
-          { id: "it-2-2", day: 2, time: "10:00", title: "奇美博物館", note: "歐式宮殿外觀與花園、西洋藝術與樂器", done: false, editor: "預設" },
-          { id: "it-2-3", day: 2, time: "12:30", title: "台南市區素食午餐", note: "品嚐台南特色素食小吃", done: false, editor: "預設" },
-          { id: "it-2-4", day: 2, time: "14:00", title: "台南孔廟", note: "全台首學，感受古樸儒學文化", done: false, editor: "預設" },
-          { id: "it-2-5", day: 2, time: "15:15", title: "赤崁樓", note: "國家一級古蹟，荷蘭時期殘蹟與贔屭御碑", done: false, editor: "預設" },
-          { id: "it-2-6", day: 2, time: "17:00", title: "安平古堡 & 安平樹屋", note: "登高遠眺安平港，欣賞榕樹與老屋共生", done: false, editor: "預設" },
-          { id: "it-2-7", day: 2, time: "19:00", title: "武聖夜市", note: "台南元老級夜市，結束後夜宿嘉義（有志、志權）", done: false, editor: "預設" },
+          { id: "it-2-1", day: 2, time: "08:30", title: "高雄出發前往台南", note: "北上展開台南古都一日遊", done: false },
+          { id: "it-2-2", day: 2, time: "10:00", title: "奇美博物館", note: "歐式宮殿外觀與寬廣花園，展示西洋藝術與樂器", done: false },
+          { id: "it-2-3", day: 2, time: "12:30", title: "台南素食午餐", note: "品嚐台南在地特色素食小吃", done: false },
+          { id: "it-2-4", day: 2, time: "14:00", title: "台南孔廟", note: "「全台首學」，感受古樸莊嚴的儒學文化", done: false },
+          { id: "it-2-5", day: 2, time: "15:15", title: "赤崁樓", note: "國家一級古蹟，參觀荷蘭時期殘蹟與贔屭御碑", done: false },
+          { id: "it-2-6", day: 2, time: "17:00", title: "安平古堡 & 安平樹屋", note: "登高遠眺安平港，欣賞榕樹與老屋共生奇景", done: false },
+          { id: "it-2-7", day: 2, time: "19:00", title: "武聖夜市", note: "指定夜市：台南元老級夜市，品嚐特色小吃", done: false },
+          { id: "it-2-8", day: 2, time: "21:30", title: "夜宿嘉義", note: "入住嘉義住宿（有志、志權），為隔天阿里山做準備", done: false },
 
-          // Day 3: 12/10 阿里山
-          { id: "it-3-1", day: 3, time: "08:30", title: "前往阿里山國家森林遊樂區", note: "經嘉義上山，車程約 2.5–3 小時", done: false, editor: "預設" },
-          { id: "it-3-2", day: 3, time: "12:00", title: "山上飯店 Check-in & 午餐", note: "享用高山在地餐點", done: false, editor: "預設" },
-          { id: "it-3-3", day: 3, time: "13:30", title: "阿里山巨木群棧道巡禮", note: "走訪巨木群、神木車站、受鎮宮與姐妹潭", done: false, editor: "預設" },
-          { id: "it-3-4", day: 3, time: "17:00", title: "阿里山觀日落與雲海", note: "欣賞高山壯麗晚霞", done: false, editor: "預設" },
-          { id: "it-3-5", day: 3, time: "18:30", title: "晚餐 & 高山夜間星空漫步", note: "夜間氣溫低，備妥保暖衣物；夜宿阿里山", done: false, editor: "預設" },
+          { id: "it-3-1", day: 3, time: "08:30", title: "前往阿里山國家森林遊樂區", note: "經嘉義上山，車程約 2.5–3 小時", done: false },
+          { id: "it-3-2", day: 3, time: "12:00", title: "山上飯店 Check-in & 午餐", note: "享用高山在地餐點", done: false },
+          { id: "it-3-3", day: 3, time: "13:30", title: "阿里山巨木群棧道巡禮", note: "走訪巨木群、神木車站、受鎮宮與姐妹潭", done: false },
+          { id: "it-3-4", day: 3, time: "17:00", title: "阿里山觀日落與雲海", note: "欣賞高山壯麗晚霞", done: false },
+          { id: "it-3-5", day: 3, time: "18:30", title: "晚餐 & 高山夜間星空漫步", note: "高山夜間氣溫較低，請準備保暖衣物", done: false },
 
-          // Day 4: 12/11 阿里山日出 & 返高雄
-          { id: "it-4-1", day: 4, time: "05:00", title: "阿里山觀日出", note: "搭森林小火車前往祝山或對高岳觀日平台", done: false, editor: "預設" },
-          { id: "it-4-2", day: 4, time: "08:00", title: "享用早餐 & 飯店退房", note: "整理行李準備下山", done: false, editor: "預設" },
-          { id: "it-4-3", day: 4, time: "09:30", title: "沼平公園與高山步道散策", note: "捕捉晨光下的高山林相", done: false, editor: "預設" },
-          { id: "it-4-4", day: 4, time: "12:00", title: "從阿里山下山返回高雄", note: "經嘉義返回高雄市區", done: false, editor: "預設" },
-          { id: "it-4-5", day: 4, time: "15:30", title: "高雄飯店 Check-in 休息", note: "稍作補眠或市區自由活動", done: false, editor: "預設" },
-          { id: "it-4-6", day: 4, time: "18:30", title: "高雄素食晚宴", note: "悠閒享用晚餐", done: false, editor: "預設" },
+          { id: "it-4-1", day: 4, time: "05:00", title: "祝山觀日出", note: "搭乘森林小火車前往祝山或對高岳觀日平台", done: false },
+          { id: "it-4-2", day: 4, time: "08:00", title: "享用早餐 & 飯店退房", note: "整理行李準備下山", done: false },
+          { id: "it-4-3", day: 4, time: "09:30", title: "沼平公園與高山步道散策", note: "捕捉晨光下的高山林相", done: false },
+          { id: "it-4-4", day: 4, time: "12:00", title: "下山返回高雄", note: "從阿里山經嘉義返回高雄市區", done: false },
+          { id: "it-4-5", day: 4, time: "15:30", title: "高雄飯店 Check-in 休息", note: "稍微休息補眠或市區自由活動", done: false },
+          { id: "it-4-6", day: 4, time: "18:30", title: "高雄素食晚餐", note: "悠閒享用高雄素食晚宴與美食探訪", done: false },
 
-          // Day 5: 12/12 屏東 & 恆春
-          { id: "it-5-1", day: 5, time: "08:30", title: "高雄出發南下屏東", note: "開啟屏東與恆春半島行程", done: false, editor: "預設" },
-          { id: "it-5-2", day: 5, time: "09:30", title: "屏東九如拜訪朋友", note: "第一站拜訪行程", done: false, editor: "預設" },
-          { id: "it-5-3", day: 5, time: "11:30", title: "佛光山佛陀紀念館", note: "參觀壯麗地標並享用素食午餐", done: false, editor: "預設" },
-          { id: "it-5-4", day: 5, time: "14:30", title: "屏東萬丹拜訪朋友", note: "第二站拜訪行程", done: false, editor: "預設" },
-          { id: "it-5-5", day: 5, time: "17:00", title: "恆春關山欣賞夕陽", note: "世界級關山落日美景", done: false, editor: "預設" },
-          { id: "it-5-6", day: 5, time: "19:00", title: "晚餐 & 恆春古城漫步", note: "入住恆春熱鬧街道旁民宿", done: false, editor: "預設" },
+          { id: "it-5-1", day: 5, time: "08:30", title: "高雄出發南下屏東", note: "開啟屏東與恆春半島行程", done: false },
+          { id: "it-5-2", day: 5, time: "09:30", title: "屏東九如拜訪朋友", note: "第一站拜訪行程", done: false },
+          { id: "it-5-3", day: 5, time: "11:30", title: "佛光山佛陀紀念館（素食午餐）", note: "參觀壯麗地標並享用素食午餐", done: false },
+          { id: "it-5-4", day: 5, time: "14:30", title: "屏東萬丹拜訪朋友", note: "第二站拜訪行程", done: false },
+          { id: "it-5-5", day: 5, time: "17:00", title: "恆春關山欣賞夕陽", note: "欣賞世界級關山落日美景", done: false },
+          { id: "it-5-6", day: 5, time: "19:00", title: "恆春夜市漫步 & 晚餐", note: "入住恆春熱鬧街道旁民宿", done: false },
 
-          // Day 6: 12/13 恆春半島
-          { id: "it-6-1", day: 6, time: "08:30", title: "恆春出發", note: "恆春半島生態與地標深度遊", done: false, editor: "預設" },
-          { id: "it-6-2", day: 6, time: "09:00", title: "滿州鄉拜訪朋友", note: "第三站拜訪行程", done: false, editor: "預設" },
-          { id: "it-6-3", day: 6, time: "11:00", title: "龍磐公園", note: "欣賞海岸大草原與珊瑚礁地形", done: false, editor: "預設" },
-          { id: "it-6-4", day: 6, time: "12:30", title: "半島沿海風味午餐", note: "享用在地午餐", done: false, editor: "預設" },
-          { id: "it-6-5", day: 6, time: "14:00", title: "鵝鑾鼻燈塔", note: "台灣最南端經典地標與濱海公園散步", done: false, editor: "預設" },
-          { id: "it-6-6", day: 6, time: "16:00", title: "墾丁國家公園", note: "探索熱帶植物與森林生態", done: false, editor: "預設" },
-          { id: "it-6-7", day: 6, time: "18:30", title: "恆春週日夜市 / 墾丁大街", note: "民宿旁週日即有恆春夜市", done: false, editor: "預設" },
+          { id: "it-6-1", day: 6, time: "09:00", title: "滿州鄉拜訪朋友", note: "第三站拜訪行程（08:30 恆春出發）", done: false },
+          { id: "it-6-2", day: 6, time: "11:00", title: "龍磐公園", note: "欣賞壯闊海岸大草原與珊瑚礁地形", done: false },
+          { id: "it-6-3", day: 6, time: "12:30", title: "半島沿海風味午餐", note: "享用在地特色午餐", done: false },
+          { id: "it-6-4", day: 6, time: "14:00", title: "鵝鑾鼻燈塔", note: "台灣最南端經典地標與濱海公園散步", done: false },
+          { id: "it-6-5", day: 6, time: "16:00", title: "墾丁國家公園", note: "探索熱帶植物與森林生態", done: false },
+          { id: "it-6-6", day: 6, time: "18:30", title: "墾丁大街 / 恆春週日夜市", note: "民宿旁週日即有恆春夜市，感受南台灣度假風情", done: false },
 
-          // Day 7: 12/14 返高雄 & 返程
-          { id: "it-7-1", day: 7, time: "09:00", title: "早餐並由恆春返回高雄", note: "退房北返高雄市區", done: false, editor: "預設" },
-          { id: "it-7-2", day: 7, time: "12:00", title: "高雄市區午餐 & 採買伴手禮", note: "採買台灣特色素食糕點伴手禮", done: false, editor: "預設" },
-          { id: "it-7-3", day: 7, time: "14:30", title: "前往高雄小港國際機場 (KHH)", note: "提前 2.5 小時辦理登機與行李托運", done: false, editor: "預設" },
-          { id: "it-7-4", day: 7, time: "17:30", title: "搭乘亞航 AK 171 返航吉隆坡", note: "21:55 抵達 KLIA T2，機上享用素食餐與椰子水", done: false, editor: "預設" }
+          { id: "it-7-1", day: 7, time: "09:00", title: "享用早餐並返回高雄", note: "由恆春/墾丁退房北返高雄市區", done: false },
+          { id: "it-7-2", day: 7, time: "12:00", title: "高雄午餐 & 採買素食伴手禮", note: "購買台灣特色素食糕點伴手禮", done: false },
+          { id: "it-7-3", day: 7, time: "14:30", title: "前往高雄小港國際機場 (KHH)", note: "提前 2.5 小時辦理登機與行李托運（皆 25kg 托運 + 7kg 手提）", done: false },
+          { id: "it-7-4", day: 7, time: "17:30", title: "搭乘亞航 AK 171 返航吉隆坡", note: "21:55 抵達 KLIA T2，機上享用素食餐與椰子水", done: false }
         ],
         expenses: [],
         stays: [
-          { id: "stay-1", location: "嘉義住宿", dateLabel: "12/09–12/10", roomType: "四人房", person: "有志", rooms: 1, nights: 1, price: 0, paid: false, note: "價錢待補" },
-          { id: "stay-2", location: "嘉義住宿", dateLabel: "12/09–12/10", roomType: "兩人房", person: "志權", rooms: 1, nights: 1, price: 0, paid: false, note: "價錢待補" },
-          { id: "stay-3", location: "阿里山飯店", dateLabel: "12/10–12/11", roomType: "四人房", person: "有志", rooms: 1, nights: 1, price: 0, paid: false, note: "價錢待補" },
-          { id: "stay-4", location: "阿里山飯店", dateLabel: "12/10–12/11", roomType: "兩人房", person: "志權", rooms: 1, nights: 1, price: 1600, paid: true, note: "" },
-          { id: "stay-5", location: "阿里山飯店", dateLabel: "12/10–12/11", roomType: "四人房", person: "雅莉", rooms: 1, nights: 1, price: 2200, paid: false, note: "" },
-          { id: "stay-6", location: "恆春住宿民宿", dateLabel: "12/12–12/14", roomType: "兩人房", person: "志權", rooms: 1, nights: 2, price: 1400, paid: false, note: "熱鬧街道旁、週日有夜市" },
-          { id: "stay-7", location: "恆春住宿民宿", dateLabel: "12/12–12/14", roomType: "四人房", person: "雅莉", rooms: 1, nights: 2, price: 1800, paid: false, note: "熱鬧街道旁、週日有夜市" },
-          { id: "stay-8", location: "恆春住宿民宿", dateLabel: "12/12–12/14", roomType: "兩人房", person: "有志", rooms: 2, nights: 2, price: 1400, paid: true, note: "2間兩人房共 5,600" }
+          { id: "stay-1", location: "嘉義住宿", date: "12/09–12/10", roomType: "四人房", person: "有志", rooms: 1, nights: 1, price: 0, paid: false, note: "價錢未知待補" },
+          { id: "stay-2", location: "嘉義住宿", date: "12/09–12/10", roomType: "兩人房", person: "志權", rooms: 1, nights: 1, price: 0, paid: false, note: "價錢未知待補" },
+          { id: "stay-3", location: "阿里山飯店", date: "12/10–12/11", roomType: "四人房", person: "有志", rooms: 1, nights: 1, price: 0, paid: false, note: "森林遊樂區內，價錢未知待補" },
+          { id: "stay-4", location: "阿里山飯店", date: "12/10–12/11", roomType: "兩人房", person: "志權", rooms: 1, nights: 1, price: 1600, paid: true, note: "" },
+          { id: "stay-5", location: "阿里山飯店", date: "12/10–12/11", roomType: "四人房", person: "雅莉", rooms: 1, nights: 1, price: 2200, paid: false, note: "" },
+          { id: "stay-6", location: "恆春住宿民宿", date: "12/12–12/14", roomType: "兩人房", person: "志權", rooms: 1, nights: 2, price: 1400, paid: false, note: "近恆春熱鬧街道與週日夜市" },
+          { id: "stay-7", location: "恆春住宿民宿", date: "12/12–12/14", roomType: "四人房", person: "雅莉", rooms: 1, nights: 2, price: 1800, paid: false, note: "近恆春熱鬧街道與週日夜市" },
+          { id: "stay-8", location: "恆春住宿民宿", date: "12/12–12/14", roomType: "兩人房", person: "有志", rooms: 2, nights: 2, price: 1400, paid: true, note: "2間兩人房，近恆春熱鬧街道與週日夜市" }
         ]
       };
     }
 
     // =========================================================================
-    // 2. 狀態管理與本機儲存
+    // 2. 狀態與本機快取管理
     // =========================================================================
     let data = loadLocalData();
+    let splitCfg = loadSplitConfig();
     let ui = {
       activeTab: "itinerary",
       selectedDay: 1,
       expenseFilterDay: 0,
       flightOpen: false,
-      syncState: "syncing", // syncing | synced | offline
-      lastSyncTime: "",
+      syncState: "syncing", // synced | syncing | offline
       modalOpen: false
     };
 
     function loadLocalData() {
       try {
-        const raw = localStorage.getItem(STORAGE_DATA_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return getDefaultData();
         const parsed = JSON.parse(raw);
         const def = getDefaultData();
@@ -228,79 +235,116 @@
 
     function saveLocalData() {
       try {
-        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(data));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadSplitConfig() {
+      try {
+        const raw = localStorage.getItem(SPLIT_KEY);
+        const p = raw ? JSON.parse(raw) : {};
+        return {
+          fuelGroups: Math.max(1, Number(p.fuelGroups) || 3),
+          mealGroups: Math.max(1, Number(p.mealGroups) || 2)
+        };
       } catch (e) {
-        showToast("本機儲存空間不足");
+        return { fuelGroups: 3, mealGroups: 2 };
       }
     }
 
-    // =========================================================================
-    // 3. Google Apps Script 零設定全自動同步引擎
-    // =========================================================================
-    function updateSyncBar() {
-      const btn = document.getElementById("btnSyncStatus");
-      if (!btn) return;
+    function saveSplitConfig() {
+      try {
+        localStorage.setItem(SPLIT_KEY, JSON.stringify(splitCfg));
+      } catch (e) {}
+    }
 
-      if (ui.syncState === "syncing") {
-        btn.className = "shrink-0 inline-flex items-center gap-1.5 bg-amber-400/25 text-amber-100 border border-amber-300/40 text-xs font-semibold px-3 py-2 rounded-full transition active:scale-95";
-        btn.textContent = "🔄 同步中...";
-      } else if (ui.syncState === "synced") {
-        btn.className = "shrink-0 inline-flex items-center gap-1.5 bg-emerald-400/25 text-emerald-50 border border-emerald-200/40 text-xs font-semibold px-3 py-2 rounded-full transition active:scale-95";
-        btn.textContent = "🟢 已同步";
+    // =========================================================================
+    // 3. Google Apps Script 自動同步引擎（免設定、樂觀更新、不覆蓋雲端資料）
+    // =========================================================================
+    function updateSyncPill() {
+      const icon = document.getElementById("syncIcon");
+      const label = document.getElementById("syncLabel");
+      if (ui.syncState === "synced") {
+        icon.textContent = "🟢";
+        label.textContent = "已同步";
+      } else if (ui.syncState === "syncing") {
+        icon.textContent = "🔄";
+        label.textContent = "同步中...";
       } else {
-        btn.className = "shrink-0 inline-flex items-center gap-1.5 bg-rose-500/40 text-rose-100 border border-rose-300/50 text-xs font-semibold px-3 py-2 rounded-full transition active:scale-95";
-        btn.textContent = "⚠️ 離線";
+        icon.textContent = "⚠️";
+        label.textContent = "離線";
       }
     }
 
     /**
-     * GET ?action=sync 拉取最新雲端資料
-     * 若雲端三張表皆為空，自動發送 POST { action: "seed", data: { itinerary, expenses, stays } } 初始化
+     * 背景拉取雲端最新資料：GET ${GAS_URL}?action=sync
+     * 若雲端已有資料則以雲端為主；僅在三張表皆空時自動 seed 預設資料。
      */
-    async function cloudSync(silent = false) {
+    async function cloudSync(manual = false) {
       ui.syncState = "syncing";
-      updateSyncBar();
-
+      updateSyncPill();
       try {
         const res = await fetch(`${GAS_URL}?action=sync`, { method: "GET" });
         const json = await res.json();
 
-        if (json.ok === false) {
-          ui.syncState = "offline";
-          updateSyncBar();
-          if (!silent) showToast(json.error || "雲端同步失敗");
-          return false;
+        if (json && json.ok === false) {
+          throw new Error(json.error || "雲端回應錯誤");
         }
 
-        const itList = Array.isArray(json.itinerary) ? json.itinerary : [];
-        const exList = Array.isArray(json.expenses) ? json.expenses : [];
-        const stList = Array.isArray(json.stays) ? json.stays : [];
+        const src = (json && json.data && typeof json.data === "object") ? json.data : json;
+        const itList = Array.isArray(src.itinerary) ? src.itinerary : [];
+        const exList = Array.isArray(src.expenses) ? src.expenses : [];
+        const stList = Array.isArray(src.stays) ? src.stays : [];
 
-        // 首次載入若雲端皆為空陣列，自動將預設行程與住宿資料寫入 Google Sheet
         if (itList.length === 0 && exList.length === 0 && stList.length === 0) {
-          if (!silent) showToast("正在初始化雲端資料...");
-          return await cloudSeed();
+          await cloudSeed();
+          if (manual) showToast("已初始化並同步雲端試算表");
+          return;
         }
 
-        applyCloudPayload(json);
-        if (!silent) showToast("已同步最新雲端資料");
-        return true;
+        data = { itinerary: itList, expenses: exList, stays: stList };
+        saveLocalData();
+        ui.syncState = "synced";
+        updateSyncPill();
+        if (!ui.modalOpen) render();
+        if (manual) showToast("已同步最新雲端資料");
       } catch (err) {
         ui.syncState = "offline";
-        updateSyncBar();
-        if (!silent) showToast("目前為離線模式，資料已暫存於本機");
-        return false;
+        updateSyncPill();
+        if (manual) showToast("目前無法連線，已使用本機暫存資料");
+      }
+    }
+
+    async function cloudSeed() {
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "seed",
+            data: {
+              itinerary: data.itinerary,
+              expenses: data.expenses,
+              stays: data.stays
+            }
+          })
+        });
+        const json = await res.json();
+        if (json && json.ok === false) throw new Error(json.error);
+        ui.syncState = "synced";
+        updateSyncPill();
+      } catch (e) {
+        ui.syncState = "offline";
+        updateSyncPill();
       }
     }
 
     /**
-     * POST（Content-Type: text/plain;charset=utf-8 避開 CORS preflight）
-     * 格式：{ action: "upsert" | "delete" | "seed", entity, item / id, data }
+     * 樂觀更新後，背景寫入雲端（text/plain;charset=utf-8 避免 CORS preflight）
      */
-    async function cloudPost(payload, silent = false) {
+    async function cloudMutate(payload) {
       ui.syncState = "syncing";
-      updateSyncBar();
-
+      updateSyncPill();
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
@@ -308,54 +352,81 @@
           body: JSON.stringify(payload)
         });
         const json = await res.json();
-        if (json.ok === false) {
-          ui.syncState = "offline";
-          updateSyncBar();
-          if (!silent) showToast(json.error || "雲端寫入失敗");
-          return false;
-        }
-        applyCloudPayload(json);
-        return true;
+        if (json && json.ok === false) throw new Error(json.error);
+
+        const src = (json && json.data && typeof json.data === "object") ? json.data : json;
+        if (Array.isArray(src.itinerary)) data.itinerary = src.itinerary;
+        if (Array.isArray(src.expenses)) data.expenses = src.expenses;
+        if (Array.isArray(src.stays)) data.stays = src.stays;
+        saveLocalData();
+
+        ui.syncState = "synced";
+        updateSyncPill();
+        if (!ui.modalOpen) render();
       } catch (err) {
         ui.syncState = "offline";
-        updateSyncBar();
-        if (!silent) showToast("雲端寫入失敗，已暫存於本機");
-        return false;
+        updateSyncPill();
       }
     }
 
-    async function cloudSeed() {
-      return await cloudPost({
-        action: "seed",
-        data: {
-          itinerary: data.itinerary,
-          expenses: data.expenses,
-          stays: data.stays
-        }
-      }, false);
-    }
-
-    function applyCloudPayload(json) {
-      if (Array.isArray(json.itinerary)) data.itinerary = json.itinerary;
-      if (Array.isArray(json.expenses)) data.expenses = json.expenses;
-      if (Array.isArray(json.stays)) data.stays = json.stays;
-      saveLocalData();
-      ui.syncState = "synced";
-      ui.lastSyncTime = json.serverTime || new Date().toLocaleTimeString("zh-TW", { hour12: false });
-      updateSyncBar();
-      if (!ui.modalOpen) render();
-    }
-
-    // 每 20 秒自動背景同步一次
+    // 每 20 秒自動背景同步（僅在頁面可見且無編輯彈窗開啟時執行）
     setInterval(() => {
-      if (!ui.modalOpen && document.visibilityState === "visible") {
-        cloudSync(true);
+      if (document.visibilityState === "visible" && !ui.modalOpen) {
+        cloudSync(false);
       }
     }, 20000);
 
+    // 切回 App 時自動同步
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !ui.modalOpen) {
+        cloudSync(false);
+      }
+    });
+
     // =========================================================================
-    // 4. 共用工具函式（格式化、Toast、彈窗、剪貼簿）
+    // 4. 共用工具函式（日期解析、格式化、Toast、彈窗、剪貼簿）
     // =========================================================================
+
+    /**
+     * 強健的入住日期解析函式：支援各種格式並回傳可比較的整數排序鍵
+     * 範例支援：12/08、12/8、12/09-12/10、12/09–12/10、2026/12/09、2026-12-09、12月8日、2026/12/8-12/9
+     * 統一換算為 YYYYMMDD（無年份時以 DEFAULT_TRIP_YEAR 補齊），確保有無年份皆能正確排序。
+     * 空白或無法解析者回傳 99999999（排到最後）。
+     */
+    function parseCheckInSortKey(dateStr) {
+      if (dateStr === null || dateStr === undefined) return 99999999;
+      const raw = String(dateStr).trim();
+      if (!raw) return 99999999;
+
+      // 1. 優先匹配含 4 位年份的起始日期：YYYY/M/D、YYYY-M-D、YYYY年M月D日、YYYY.M.D
+      const withYear = raw.match(/(?:^|[^\d])(\d{4})\s*[\/\-年.]\s*(\d{1,2})\s*[\/\-月.]\s*(\d{1,2})/);
+      if (withYear) {
+        const y = parseInt(withYear[1], 10);
+        const m = parseInt(withYear[2], 10);
+        const d = parseInt(withYear[3], 10);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return y * 10000 + m * 100 + d;
+        }
+      }
+
+      // 2. 匹配無年份的起始月日：M/D、M-D、M月D日、M.D
+      const monthDay = raw.match(/(\d{1,2})\s*[\/\-月.]\s*(\d{1,2})/);
+      if (monthDay) {
+        const m = parseInt(monthDay[1], 10);
+        const d = parseInt(monthDay[2], 10);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return DEFAULT_TRIP_YEAR * 10000 + m * 100 + d;
+        }
+      }
+
+      return 99999999;
+    }
+
+    /** 取得住宿項目的日期文字（同時相容 date 與舊版 dateLabel 欄位） */
+    function getStayDateText(st) {
+      return String(st.date || st.dateLabel || "").trim();
+    }
+
     function fmtMoney(n) {
       return "NT$ " + Math.round(Number(n) || 0).toLocaleString("zh-TW");
     }
@@ -379,7 +450,7 @@
       toastTimer = setTimeout(() => {
         el.classList.remove("opacity-100", "translate-y-0");
         el.classList.add("opacity-0", "-translate-y-2");
-      }, 2400);
+      }, 2200);
     }
 
     function copyText(text) {
@@ -443,14 +514,13 @@
       const totalPublic = fuel + meal + other;
       const totalPaid = paidYouzhi + paidWanli;
 
-      // 公費分攤規則：油錢與其他公費 ÷ 3 組；餐飲費用 ÷ 2 組（雅莉不參與）
-      const fuelShare = fuelAndOther / 3;
-      const mealShare = meal / 2;
+      const fuelShare = fuelAndOther / splitCfg.fuelGroups;
+      const mealShare = meal / splitCfg.mealGroups;
 
       const zhiquanTotal = fuelShare + mealShare;
-      const yaliTotal = fuelShare;
+      const yaliTotal = fuelShare; // 雅莉不參與餐費分攤
       const youzhiTotal = fuelShare + mealShare;
-      const youzhiNet = totalPaid - youzhiTotal; // 正數為應收回
+      const youzhiNet = totalPaid - youzhiTotal;
 
       return {
         fuel, meal, other, fuelAndOther, totalPublic,
@@ -485,10 +555,10 @@
     // 6. 主畫面渲染
     // =========================================================================
     function render() {
-      updateSyncBar();
+      updateSyncPill();
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const active = btn.dataset.tab === ui.activeTab;
-        btn.classList.toggle("text-teal-700", active);
+        btn.classList.toggle("text-[#0f766e]", active);
         btn.classList.toggle("font-bold", active);
         btn.classList.toggle("text-slate-400", !active);
       });
@@ -513,10 +583,10 @@
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 mb-3 overflow-hidden">
           <button type="button" onclick="toggleFlight()" class="w-full px-4 py-3 flex items-center justify-between text-left active:bg-slate-50">
             <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-base">✈️</span>
+              <span class="w-9 h-9 rounded-xl bg-teal-50 text-[#0f766e] flex items-center justify-center text-base">✈️</span>
               <div>
                 <div class="text-sm font-bold text-slate-800">航班與行李資訊卡</div>
-                <div class="text-[11px] text-slate-500">去程 AK170 (12/08) ・ 回程 AK171 (12/14)</div>
+                <div class="text-[11px] text-slate-500">去程 AK 170 (12/08) ・ 回程 AK 171 (12/14)</div>
               </div>
             </div>
             <svg class="w-5 h-5 text-slate-400 transition-transform ${ui.flightOpen ? "rotate-180" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -526,28 +596,29 @@
           ${ui.flightOpen ? `
             <div class="px-4 pb-3.5 pt-1 border-t border-slate-100 space-y-2 text-xs">
               <div class="bg-teal-50/70 rounded-xl p-3 border border-teal-100">
-                <div class="font-bold text-teal-800">去程｜2026/12/08 (二) 亞航 AK 170</div>
+                <div class="font-bold text-[#0f766e]">去程｜2026/12/8 (二) 亞航 AK 170</div>
                 <div class="text-slate-700 mt-0.5">KLIA T2 <strong>02:55</strong> → 高雄 KHH <strong>07:30</strong></div>
-                <div class="text-slate-600 mt-1">🧳 志權：托運 30kg + 手提 7kg｜佩玲：手提 7kg</div>
+                <div class="text-slate-600 mt-1">🧳 行李：志權 托運30kg+手提7kg、佩玲 僅手提7kg</div>
+                <div class="text-slate-500 mt-0.5">🍽️ 餐點：無預訂</div>
               </div>
               <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-100">
                 <div class="font-bold text-emerald-800">回程｜2026/12/14 (一) 亞航 AK 171</div>
                 <div class="text-slate-700 mt-0.5">高雄 KHH <strong>17:30</strong> → KLIA T2 <strong>21:55</strong></div>
-                <div class="text-slate-600 mt-1">🧳 志權 & 佩玲：皆托運 25kg + 手提 7kg</div>
-                <div class="text-slate-600 mt-0.5">🥗 預訂素食餐 + 椰子水</div>
+                <div class="text-slate-600 mt-1">🧳 行李：志權 & 佩玲 托運25kg+手提7kg</div>
+                <div class="text-slate-600 mt-0.5">🥗 餐點：預訂素食餐（蔬菜印度香飯配馬鈴薯花椰菜與鷹嘴豆）+ 椰子水</div>
               </div>
             </div>
           ` : ""}
         </div>
 
-        <!-- Day 1 ~ Day 7 橫向切換列 -->
+        <!-- Day 1 ~ Day 7 橫向滑動日期頁籤 -->
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">
           ${DAY_META.map(d => {
             const active = d.day === meta.day;
             return `
               <button type="button" onclick="selectDay(${d.day})"
                 class="shrink-0 px-3.5 py-2 rounded-2xl text-center transition active:scale-95 border ${
-                  active ? "bg-teal-700 text-white border-teal-700 shadow-sm" : "bg-white text-slate-600 border-slate-200"
+                  active ? "bg-[#0f766e] text-white border-[#0f766e] shadow-sm" : "bg-white text-slate-600 border-slate-200"
                 }">
                 <div class="text-[11px] ${active ? "text-teal-100" : "text-slate-400"}">Day ${d.day}</div>
                 <div class="text-xs font-bold whitespace-nowrap">${d.short}</div>
@@ -558,7 +629,7 @@
 
         <!-- 當日主題卡 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3">
-          <div class="text-xs font-semibold text-teal-700">Day ${meta.day}・${meta.date}</div>
+          <div class="text-xs font-semibold text-[#0f766e]">Day ${meta.day}・${meta.date}</div>
           <h2 class="text-base font-bold text-slate-900 mt-0.5">${esc(meta.title)}</h2>
           <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
             <span>🏨 夜宿：<strong class="text-slate-800">${esc(meta.stay)}</strong></span>
@@ -577,20 +648,17 @@
               <div class="flex items-start gap-3">
                 <button type="button" onclick="toggleItineraryDone('${item.id}')"
                   class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
-                    item.done ? "bg-emerald-600 border-emerald-600 text-white" : "border-slate-300 bg-white"
+                    item.done ? "bg-[#0d9488] border-[#0d9488] text-white" : "border-slate-300 bg-white"
                   }">
                   ${item.done ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ""}
                 </button>
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-lg">${esc(item.time || "未定時間")}</span>
-                    ${item.editor ? `<span class="text-[10px] text-slate-400">更新：${esc(item.editor)}</span>` : ""}
-                  </div>
+                  <span class="text-xs font-bold text-[#0f766e] bg-teal-50 px-2 py-0.5 rounded-lg">${esc(item.time || "未定時間")}</span>
                   <div class="text-sm font-bold text-slate-900 mt-1 ${item.done ? "line-through text-slate-500" : ""}">${esc(item.title)}</div>
                   ${item.note ? `<div class="text-xs text-slate-500 mt-1 leading-relaxed">${esc(item.note)}</div>` : ""}
                   <div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-slate-100">
                     <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.title + " 台灣")}" target="_blank" rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-xl">
+                      class="inline-flex items-center gap-1 text-xs font-medium text-[#0f766e] bg-teal-50 px-2.5 py-1.5 rounded-xl">
                       📍 導航
                     </a>
                     <button type="button" onclick="openItineraryModal('${item.id}')"
@@ -609,7 +677,7 @@
         </div>
 
         <button type="button" onclick="openItineraryModal(null)"
-          class="w-full py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+          class="w-full py-3.5 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
           <span class="text-lg leading-none">＋</span> 新增 Day ${meta.day} 行程
         </button>
       `;
@@ -626,41 +694,41 @@
       const catStyle = {
         "油錢交通": "bg-amber-50 text-amber-700 border-amber-200",
         "餐飲費用": "bg-emerald-50 text-emerald-700 border-emerald-200",
-        "門票/其他公費": "bg-sky-50 text-sky-700 border-sky-200"
+        "門票/其他": "bg-sky-50 text-sky-700 border-sky-200"
       };
 
       return `
-        <!-- 三格摘要卡：公費總計、油錢/其他小計、餐費小計 -->
+        <!-- 頂部統計卡：公費總計、油錢與其他小計、餐費小計 -->
         <div class="grid grid-cols-3 gap-2 mb-3">
-          <div class="bg-gradient-to-br from-teal-700 to-emerald-700 text-white rounded-2xl p-3 shadow-sm">
+          <div class="bg-gradient-to-br from-[#0f766e] to-[#0d9488] text-white rounded-2xl p-3 shadow-sm">
             <div class="text-[11px] text-teal-100">公費總計</div>
-            <div class="text-sm font-bold mt-1">${fmtMoney(s.totalPublic)}</div>
+            <div class="text-sm sm:text-base font-bold mt-0.5">${fmtMoney(s.totalPublic)}</div>
           </div>
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
-            <div class="text-[11px] text-slate-500">⛽ 油錢/其他</div>
-            <div class="text-sm font-bold text-amber-700 mt-1">${fmtMoney(s.fuelAndOther)}</div>
+            <div class="text-[11px] text-slate-500">⛽ 油錢與其他</div>
+            <div class="text-sm sm:text-base font-bold text-amber-700 mt-0.5">${fmtMoney(s.fuelAndOther)}</div>
           </div>
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
             <div class="text-[11px] text-slate-500">🍽️ 餐費小計</div>
-            <div class="text-sm font-bold text-emerald-700 mt-1">${fmtMoney(s.meal)}</div>
+            <div class="text-sm sm:text-base font-bold text-emerald-700 mt-0.5">${fmtMoney(s.meal)}</div>
           </div>
         </div>
 
-        <!-- 記一筆按鈕 -->
+        <!-- 新增開銷按鈕 -->
         <button type="button" onclick="openExpenseModal(null)"
-          class="w-full py-3.5 mb-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
-          <span class="text-lg leading-none">＋</span> 新增開銷紀錄
+          class="w-full py-3.5 mb-3 rounded-2xl bg-[#0d9488] hover:bg-[#0f766e] active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+          <span class="text-lg leading-none">＋</span> 記一筆開銷
         </button>
 
-        <!-- 天數篩選列 -->
+        <!-- Day 1–7 / 全部 篩選列 -->
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
           <button type="button" onclick="setExpenseFilter(0)"
-            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${ui.expenseFilterDay === 0 ? "bg-teal-700 text-white border-teal-700" : "bg-white text-slate-600 border-slate-200"}">
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${ui.expenseFilterDay === 0 ? "bg-[#0f766e] text-white border-[#0f766e]" : "bg-white text-slate-600 border-slate-200"}">
             全部 (${data.expenses.length})
           </button>
           ${DAY_META.map(d => `
             <button type="button" onclick="setExpenseFilter(${d.day})"
-              class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${ui.expenseFilterDay === d.day ? "bg-teal-700 text-white border-teal-700" : "bg-white text-slate-600 border-slate-200"}">
+              class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${ui.expenseFilterDay === d.day ? "bg-[#0f766e] text-white border-[#0f766e]" : "bg-white text-slate-600 border-slate-200"}">
               Day ${d.day}
             </button>
           `).join("")}
@@ -676,11 +744,12 @@
             <div onclick="openExpenseModal('${exp.id}')" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 active:bg-slate-50 cursor-pointer flex items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-lg">Day ${exp.day}</span>
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${catStyle[exp.category] || catStyle["門票/其他公費"]}">${esc(exp.category)}</span>
+                  <span class="text-[11px] font-bold text-[#0f766e] bg-teal-50 px-2 py-0.5 rounded-lg">Day ${exp.day}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${catStyle[exp.category] || catStyle["門票/其他"]}">${esc(exp.category)}</span>
                   <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">代墊：${esc(exp.payer)}</span>
                 </div>
-                <div class="text-sm font-medium text-slate-800 mt-1.5 truncate">${esc(exp.note || "未填寫項目說明")}</div>
+                <div class="text-sm font-bold text-slate-800 mt-1.5 truncate">${esc(exp.title || exp.note || "未填寫項目")}</div>
+                ${exp.note && exp.title ? `<div class="text-[11px] text-slate-500 mt-0.5 truncate">${esc(exp.note)}</div>` : ""}
               </div>
               <div class="text-right shrink-0">
                 <div class="text-base font-bold text-slate-900">${fmtMoney(exp.amount)}</div>
@@ -692,19 +761,62 @@
       `;
     }
 
-    // ==================== 分頁 3：住宿費用 ====================
+    // ==================== 分頁 3：住宿費用（依入住日期排序與正確分組） ====================
     function renderStaysTab() {
       const stats = calcStayStats();
       const members = ["志權", "雅莉", "有志"];
-      const locations = [];
-      data.stays.forEach(s => { if (!locations.includes(s.location)) locations.push(s.location); });
+      const personOrder = { "志權": 1, "雅莉": 2, "有志": 3 };
+
+      // 使用「標準化起始入住日期 + 住宿地點」作為分組鍵，避免同名地點不同日期被合併
+      const groupMap = new Map();
+      data.stays.forEach(st => {
+        const loc = String(st.location || "其他住宿").trim();
+        const dateText = getStayDateText(st);
+        const sortKey = parseCheckInSortKey(dateText);
+        const groupKey = `${sortKey}|${loc}`;
+
+        if (!groupMap.has(groupKey)) {
+          groupMap.set(groupKey, {
+            key: groupKey,
+            sortKey: sortKey,
+            location: loc,
+            date: dateText,
+            items: []
+          });
+        }
+        const grp = groupMap.get(groupKey);
+        // 若同組內有更完整的日期區間文字（例如 12/12–12/14），優先顯示較完整者
+        if (dateText.length > grp.date.length) {
+          grp.date = dateText;
+        }
+        grp.items.push(st);
+      });
+
+      // 所有住宿群組依入住日期升冪排序（早 → 晚），同日期依地點名稱穩定排序
+      const sortedGroups = Array.from(groupMap.values()).sort((a, b) => {
+        if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+        return a.location.localeCompare(b.location, "zh-Hant");
+      });
+
+      // 群組內卡片依日期鍵、負責人順序與 ID 穩定排序
+      sortedGroups.forEach(grp => {
+        grp.items.sort((a, b) => {
+          const ka = parseCheckInSortKey(getStayDateText(a));
+          const kb = parseCheckInSortKey(getStayDateText(b));
+          if (ka !== kb) return ka - kb;
+          const pa = personOrder[a.person] || 99;
+          const pb = personOrder[b.person] || 99;
+          if (pa !== pb) return pa - pb;
+          return String(a.id || "").localeCompare(String(b.id || ""));
+        });
+      });
 
       return `
-        <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl px-3.5 py-2.5 text-xs font-semibold mb-3">
-          ※ 住宿費各別自付，不參與公費分攤
+        <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-3.5 py-2.5 text-xs font-semibold mb-3">
+          ※ 住宿費各別自付，不參與公費分攤（已自動依入住日期由早到晚排序）
         </div>
 
-        <!-- 三人已知總額與待繳額摘要 -->
+        <!-- 三人應繳 / 已繳 / 未繳小卡 -->
         <div class="grid grid-cols-3 gap-2 mb-4">
           ${members.map(m => {
             const st = stats[m];
@@ -717,61 +829,61 @@
                 <div class="text-xs font-bold text-slate-900">${fmtMoney(st.total)}</div>
                 <div class="mt-1.5 pt-1.5 border-t border-slate-100 space-y-0.5 text-[11px]">
                   <div class="flex justify-between text-emerald-700"><span>已繳</span><span class="font-semibold">${Math.round(st.paid).toLocaleString()}</span></div>
-                  <div class="flex justify-between text-rose-600"><span>待繳</span><span class="font-semibold">${Math.round(st.unpaid).toLocaleString()}</span></div>
+                  <div class="flex justify-between text-rose-600"><span>未繳</span><span class="font-semibold">${Math.round(st.unpaid).toLocaleString()}</span></div>
                 </div>
               </div>
             `;
           }).join("")}
         </div>
 
-        <!-- 依嘉義 → 阿里山 → 恆春分組列出 -->
+        <!-- 依入住日期由早到晚分組列出 -->
         <div class="space-y-4 mb-4">
-          ${locations.map(loc => {
-            const list = data.stays.filter(s => s.location === loc);
-            const dateLabel = list[0]?.dateLabel || "";
-            return `
-              <div>
-                <div class="flex items-baseline justify-between px-1 mb-2">
-                  <h3 class="text-sm font-bold text-teal-800">🏨 ${esc(loc)}</h3>
-                  <span class="text-[11px] text-slate-500">${esc(dateLabel)}</span>
-                </div>
-                <div class="space-y-2.5">
-                  ${list.map(st => {
-                    const price = Number(st.price) || 0;
-                    const sub = price * (Number(st.rooms) || 1) * (Number(st.nights) || 1);
-                    return `
-                      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-start justify-between gap-2">
-                        <div onclick="openStayModal('${st.id}')" class="flex-1 cursor-pointer">
-                          <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-sm font-bold text-slate-900">${esc(st.person)}</span>
-                            <span class="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg">${esc(st.roomType)}</span>
-                            <span class="text-xs text-slate-500">${st.rooms}間 × ${st.nights}晚</span>
-                          </div>
-                          <div class="mt-1.5 flex items-baseline gap-2">
-                            ${price > 0
-                              ? `<span class="text-base font-bold text-teal-700">${fmtMoney(sub)}</span><span class="text-[11px] text-slate-400">(${price.toLocaleString()}/晚)</span>`
-                              : `<span class="text-sm font-bold text-amber-600">單價待補（點此填寫）</span>`
-                            }
-                          </div>
-                          ${st.note ? `<div class="text-[11px] text-slate-500 mt-1">${esc(st.note)}</div>` : ""}
-                        </div>
-                        <button type="button" onclick="toggleStayPaid('${st.id}')"
-                          class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${
-                            st.paid ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-rose-100 text-rose-700 border border-rose-200"
-                          }">
-                          ${st.paid ? "✓ 已繳" : "未繳"}
-                        </button>
-                      </div>
-                    `;
-                  }).join("")}
-                </div>
+          ${sortedGroups.length === 0 ? `
+            <div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-dashed border-slate-300">
+              目前尚無住宿項目，點擊下方按鈕新增！
+            </div>
+          ` : sortedGroups.map(grp => `
+            <div>
+              <div class="flex items-baseline justify-between px-1 mb-2">
+                <h3 class="text-sm font-bold text-[#0f766e]">🏨 ${esc(grp.location)}</h3>
+                <span class="text-xs font-medium text-slate-500">${esc(grp.date || "日期待定")}</span>
               </div>
-            `;
-          }).join("")}
+              <div class="space-y-2.5">
+                ${grp.items.map(st => {
+                  const price = Number(st.price) || 0;
+                  const sub = price * (Number(st.rooms) || 1) * (Number(st.nights) || 1);
+                  return `
+                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-start justify-between gap-2">
+                      <div onclick="openStayModal('${st.id}')" class="flex-1 cursor-pointer">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-sm font-bold text-slate-900">${esc(st.person)}</span>
+                          <span class="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg">${esc(st.roomType)}</span>
+                          <span class="text-xs text-slate-500">${st.rooms}間 × ${st.nights}晚</span>
+                        </div>
+                        <div class="mt-1.5 flex items-baseline gap-2">
+                          ${price > 0
+                            ? `<span class="text-base font-bold text-[#0f766e]">${fmtMoney(sub)}</span><span class="text-[11px] text-slate-400">(${price.toLocaleString()}/晚)</span>`
+                            : `<span class="text-sm font-bold text-amber-600">單價待補（點此填寫）</span>`
+                          }
+                        </div>
+                        ${st.note ? `<div class="text-[11px] text-slate-500 mt-1">${esc(st.note)}</div>` : ""}
+                      </div>
+                      <button type="button" onclick="toggleStayPaid('${st.id}')"
+                        class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${
+                          st.paid ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-rose-100 text-rose-700 border border-rose-200"
+                        }">
+                        ${st.paid ? "✓ 已繳" : "未繳"}
+                      </button>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `).join("")}
         </div>
 
         <button type="button" onclick="openStayModal(null)"
-          class="w-full py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+          class="w-full py-3.5 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
           <span class="text-lg leading-none">＋</span> 新增住宿項目
         </button>
       `;
@@ -784,19 +896,39 @@
       const members = ["志權", "雅莉", "有志"];
 
       return `
-        <!-- 公費分攤規則說明卡 -->
-        <div class="bg-teal-50 border border-teal-200 rounded-2xl p-3.5 mb-3 text-xs text-teal-900 space-y-1">
-          <div class="font-bold text-sm">📌 公費分攤規則</div>
-          <div>• <strong>油錢交通＋其他公費</strong>（${fmtMoney(s.fuelAndOther)}）：由 <strong>3 組</strong>（志權、雅莉、有志）平均分攤，每組 <strong>${fmtMoney(s.fuelShare)}</strong></div>
-          <div>• <strong>餐飲費用</strong>（${fmtMoney(s.meal)}）：由 <strong>2 組</strong>（志權、有志）平均分攤，每組 <strong>${fmtMoney(s.mealShare)}</strong>（<strong>雅莉不參與餐費分攤</strong>）</div>
+        <!-- 公費分攤組數微調卡 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3 space-y-3">
+          <div class="text-sm font-bold text-slate-900">📌 公費分攤規則設定</div>
+          <div class="flex items-center justify-between gap-2 bg-teal-50/70 border border-teal-100 rounded-xl px-3 py-2.5">
+            <div class="text-xs">
+              <div class="font-bold text-[#0f766e]">油錢交通 + 門票/其他</div>
+              <div class="text-slate-500 mt-0.5">合計 ${fmtMoney(s.fuelAndOther)} → 每組 <strong>${fmtMoney(s.fuelShare)}</strong></div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="adjustSplit('fuelGroups', -1)" class="w-8 h-8 rounded-lg bg-white border border-teal-200 font-bold text-[#0f766e] active:scale-95">−</button>
+              <span class="text-sm font-bold w-8 text-center">${splitCfg.fuelGroups}組</span>
+              <button type="button" onclick="adjustSplit('fuelGroups', 1)" class="w-8 h-8 rounded-lg bg-white border border-teal-200 font-bold text-[#0f766e] active:scale-95">＋</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-100 rounded-xl px-3 py-2.5">
+            <div class="text-xs">
+              <div class="font-bold text-emerald-800">餐飲費用（雅莉不參與）</div>
+              <div class="text-slate-500 mt-0.5">合計 ${fmtMoney(s.meal)} → 每組 <strong>${fmtMoney(s.mealShare)}</strong></div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="adjustSplit('mealGroups', -1)" class="w-8 h-8 rounded-lg bg-white border border-emerald-200 font-bold text-emerald-800 active:scale-95">−</button>
+              <span class="text-sm font-bold w-8 text-center">${splitCfg.mealGroups}組</span>
+              <button type="button" onclick="adjustSplit('mealGroups', 1)" class="w-8 h-8 rounded-lg bg-white border border-emerald-200 font-bold text-emerald-800 active:scale-95">＋</button>
+            </div>
+          </div>
         </div>
 
-        <!-- 代墊總額統計 -->
+        <!-- 代墊統計 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3">
           <h3 class="text-sm font-bold text-slate-900 mb-2.5">💳 代墊總額統計</h3>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="bg-teal-50/70 rounded-xl p-2.5">
-              <div class="text-[11px] text-teal-700">有志代墊</div>
+              <div class="text-[11px] text-[#0f766e]">有志代墊</div>
               <div class="text-sm font-bold text-slate-900 mt-0.5">${fmtMoney(s.paidYouzhi)}</div>
             </div>
             <div class="bg-emerald-50/70 rounded-xl p-2.5">
@@ -804,15 +936,15 @@
               <div class="text-sm font-bold text-slate-900 mt-0.5">${fmtMoney(s.paidWanli)}</div>
             </div>
             <div class="bg-slate-100 rounded-xl p-2.5">
-              <div class="text-[11px] text-slate-600">合併代墊</div>
-              <div class="text-sm font-bold text-teal-800 mt-0.5">${fmtMoney(s.totalPaid)}</div>
+              <div class="text-[11px] text-slate-600">合計代墊</div>
+              <div class="text-sm font-bold text-[#0f766e] mt-0.5">${fmtMoney(s.totalPaid)}</div>
             </div>
           </div>
         </div>
 
-        <!-- 自動結算明細卡 -->
+        <!-- 各成員公費結算卡片（不含住宿費） -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">🧾 公費分攤結算（不含住宿）</h3>
+          <h3 class="text-sm font-bold text-slate-900 mb-3">🧾 公費結算明細（不含住宿費）</h3>
           <div class="space-y-2.5">
             <!-- 志權 -->
             <div class="rounded-xl border border-slate-200 p-3">
@@ -823,7 +955,7 @@
               <div class="grid grid-cols-3 gap-1 mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
                 <div>油錢/其他<br><strong class="text-slate-800">${fmtMoney(s.fuelShare)}</strong></div>
                 <div>餐飲分攤<br><strong class="text-slate-800">${fmtMoney(s.mealShare)}</strong></div>
-                <div>應分攤總計<br><strong class="text-slate-900">${fmtMoney(s.zhiquanTotal)}</strong></div>
+                <div>應分攤總額<br><strong class="text-slate-900">${fmtMoney(s.zhiquanTotal)}</strong></div>
               </div>
             </div>
 
@@ -835,23 +967,23 @@
               </div>
               <div class="grid grid-cols-3 gap-1 mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
                 <div>油錢/其他<br><strong class="text-slate-800">${fmtMoney(s.fuelShare)}</strong></div>
-                <div>餐飲分攤<br><strong class="text-slate-400">不參與 ($0)</strong></div>
-                <div>應分攤總計<br><strong class="text-slate-900">${fmtMoney(s.yaliTotal)}</strong></div>
+                <div>餐飲分攤<br><strong class="text-slate-400">$0（不參與）</strong></div>
+                <div>應分攤總額<br><strong class="text-slate-900">${fmtMoney(s.yaliTotal)}</strong></div>
               </div>
             </div>
 
             <!-- 有志（含婉麗） -->
             <div class="rounded-xl border border-teal-200 bg-teal-50/40 p-3">
               <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-teal-900">有志（含婉麗）</span>
+                <span class="text-sm font-bold text-[#0f766e]">有志（含婉麗）</span>
                 <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">
                   ${s.youzhiNet >= 0 ? "應收回 " + fmtMoney(s.youzhiNet) : "應補繳 " + fmtMoney(Math.abs(s.youzhiNet))}
                 </span>
               </div>
               <div class="grid grid-cols-3 gap-1 mt-2 pt-2 border-t border-teal-100 text-[11px] text-slate-600">
-                <div>油錢/其他<br><strong class="text-slate-800">${fmtMoney(s.fuelShare)}</strong></div>
-                <div>餐飲分攤<br><strong class="text-slate-800">${fmtMoney(s.mealShare)}</strong></div>
-                <div>實際代墊<br><strong class="text-teal-800">${fmtMoney(s.totalPaid)}</strong></div>
+                <div>應分攤總額<br><strong class="text-slate-800">${fmtMoney(s.youzhiTotal)}</strong></div>
+                <div>實際代墊<br><strong class="text-[#0f766e]">${fmtMoney(s.totalPaid)}</strong></div>
+                <div>差額結算<br><strong class="text-emerald-700">${fmtMoney(Math.abs(s.youzhiNet))}</strong></div>
               </div>
             </div>
           </div>
@@ -868,11 +1000,11 @@
                 <div class="py-2.5 flex items-center justify-between text-xs">
                   <div>
                     <span class="font-bold text-slate-800 text-sm">${m}</span>
-                    <span class="text-slate-400 ml-1">總計 ${fmtMoney(st.total)}</span>
-                    ${st.pending > 0 ? `<span class="text-amber-600 ml-1">(待補${st.pending}筆)</span>` : ""}
+                    <span class="text-slate-400 ml-1">已知總計 ${fmtMoney(st.total)}</span>
+                    ${st.pending > 0 ? `<span class="text-amber-600 ml-1">（待補價 ${st.pending} 筆）</span>` : ""}
                   </div>
                   <div class="font-bold ${st.unpaid > 0 ? "text-rose-600" : "text-emerald-600"}">
-                    ${st.unpaid > 0 ? "待繳 " + fmtMoney(st.unpaid) : "已知已繳清"}
+                    ${st.unpaid > 0 ? "未繳 " + fmtMoney(st.unpaid) : "已知已繳清"}
                   </div>
                 </div>
               `;
@@ -880,28 +1012,40 @@
           </div>
         </div>
 
-        <!-- 一鍵複製按鈕 -->
-        <button type="button" onclick="copyLineSettlement()"
-          class="w-full py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md transition">
-          📋 一鍵複製結算明細（貼到 LINE）
-        </button>
+        <!-- 一鍵複製與匯出 CSV 按鈕 -->
+        <div class="grid grid-cols-1 gap-2.5">
+          <button type="button" onclick="copyLineSettlement()"
+            class="w-full py-3.5 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md transition">
+            📋 一鍵複製結算明細（貼到 LINE）
+          </button>
+          <button type="button" onclick="exportCSV()"
+            class="w-full py-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-bold text-sm border border-slate-200 shadow-sm transition">
+            📊 匯出開銷 CSV
+          </button>
+        </div>
       `;
     }
 
     // =========================================================================
-    // 7. 各分頁互動與編輯彈窗
+    // 7. 互動操作與編輯彈窗
     // =========================================================================
     window.toggleFlight = function() { ui.flightOpen = !ui.flightOpen; render(); };
     window.selectDay = function(d) { ui.selectedDay = d; render(); };
     window.setExpenseFilter = function(d) { ui.expenseFilterDay = d; render(); };
 
-    window.toggleItineraryDone = async function(id) {
+    window.adjustSplit = function(key, delta) {
+      splitCfg[key] = Math.max(1, splitCfg[key] + delta);
+      saveSplitConfig();
+      render();
+    };
+
+    window.toggleItineraryDone = function(id) {
       const item = data.itinerary.find(i => i.id === id);
       if (!item) return;
       item.done = !item.done;
       saveLocalData();
       render();
-      await cloudPost({ action: "upsert", entity: "itinerary", item }, true);
+      cloudMutate({ action: "upsert", entity: "itinerary", item });
     };
 
     window.openItineraryModal = function(id) {
@@ -922,7 +1066,7 @@
               <input id="fItTime" type="text" value="${esc(item.time)}" placeholder="09:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">景點／活動標題 *</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">景點／活動名稱 *</label>
               <input id="fItTitle" type="text" value="${esc(item.title)}" placeholder="輸入景點名稱" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
@@ -932,15 +1076,15 @@
           </div>
           <div class="flex gap-2 mt-5">
             <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
-            <button type="button" onclick="saveItinerary('${id || ""}')" class="flex-1 py-3 rounded-xl bg-teal-700 text-white font-bold text-sm">儲存並同步</button>
+            <button type="button" onclick="saveItinerary('${id || ""}')" class="flex-1 py-3 rounded-xl bg-[#0f766e] text-white font-bold text-sm">儲存並同步</button>
           </div>
         </div>
       `);
     };
 
-    window.saveItinerary = async function(id) {
+    window.saveItinerary = function(id) {
       const title = document.getElementById("fItTitle").value.trim();
-      if (!title) return showToast("請輸入景點標題");
+      if (!title) return showToast("請輸入景點名稱");
       const time = document.getElementById("fItTime").value.trim();
       const note = document.getElementById("fItNote").value.trim();
 
@@ -956,16 +1100,16 @@
       closeModal();
       render();
       showToast(id ? "已更新行程" : "已新增行程");
-      await cloudPost({ action: "upsert", entity: "itinerary", item });
+      cloudMutate({ action: "upsert", entity: "itinerary", item });
     };
 
     window.openExpenseModal = function(id) {
       const exp = id
         ? data.expenses.find(e => e.id === id)
-        : { day: ui.expenseFilterDay || 1, category: "餐飲費用", amount: "", payer: "有志", note: "" };
+        : { day: ui.expenseFilterDay || 1, category: "餐飲費用", title: "", amount: "", payer: "有志", note: "" };
 
       openModal(`
-        <div class="p-5">
+        <div class="p-5 overflow-y-auto">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-base font-bold text-slate-900">${id ? "編輯開銷" : "新增開銷紀錄"}</h3>
             <button type="button" onclick="closeModal()" class="text-slate-400 text-xl px-2">✕</button>
@@ -973,7 +1117,7 @@
           <div class="space-y-3">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">日期／天數</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">日期</label>
                 <select id="fExpDay" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
                   ${DAY_META.map(d => `<option value="${d.day}" ${Number(exp.day) === d.day ? "selected" : ""}>Day ${d.day} (${d.date})</option>`).join("")}
                 </select>
@@ -987,38 +1131,44 @@
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">類別</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">分類</label>
               <select id="fExpCat" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
                 <option value="油錢交通" ${exp.category === "油錢交通" ? "selected" : ""}>⛽ 油錢交通</option>
                 <option value="餐飲費用" ${exp.category === "餐飲費用" ? "selected" : ""}>🍽️ 餐飲費用</option>
-                <option value="門票/其他公費" ${exp.category === "門票/其他公費" ? "selected" : ""}>🎫 門票/其他公費</option>
+                <option value="門票/其他" ${exp.category === "門票/其他" ? "selected" : ""}>🎫 門票/其他</option>
               </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">項目說明 *</label>
+              <input id="fExpTitle" type="text" value="${esc(exp.title || exp.note)}" placeholder="例如：中油加油、素食午餐" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">金額（TWD）*</label>
               <input id="fExpAmt" type="number" inputmode="numeric" value="${esc(exp.amount)}" placeholder="例如：1200" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">項目說明</label>
-              <input id="fExpNote" type="text" value="${esc(exp.note)}" placeholder="例如：中油加油、素食午餐" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">備註</label>
+              <input id="fExpNote" type="text" value="${esc(exp.title ? exp.note : "")}" placeholder="選填" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
           <div class="flex gap-2 mt-5">
             ${id ? `<button type="button" onclick="confirmDelete('expenses', '${id}', '這筆開銷')" class="px-4 py-3 rounded-xl bg-rose-50 text-rose-600 font-bold text-sm">刪除</button>` : ""}
             <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
-            <button type="button" onclick="saveExpense('${id || ""}')" class="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">儲存並同步</button>
+            <button type="button" onclick="saveExpense('${id || ""}')" class="flex-1 py-3 rounded-xl bg-[#0d9488] text-white font-bold text-sm">儲存並同步</button>
           </div>
         </div>
       `);
     };
 
-    window.saveExpense = async function(id) {
+    window.saveExpense = function(id) {
       const amount = Number(document.getElementById("fExpAmt").value);
       if (!amount || amount <= 0) return showToast("請輸入大於 0 的金額");
+      const title = document.getElementById("fExpTitle").value.trim() || "一般開銷";
       const payload = {
         day: Number(document.getElementById("fExpDay").value),
         payer: document.getElementById("fExpPayer").value,
         category: document.getElementById("fExpCat").value,
+        title,
         amount,
         note: document.getElementById("fExpNote").value.trim()
       };
@@ -1035,23 +1185,24 @@
       closeModal();
       render();
       showToast(id ? "已更新開銷" : "已新增開銷");
-      await cloudPost({ action: "upsert", entity: "expenses", item });
+      cloudMutate({ action: "upsert", entity: "expenses", item });
     };
 
-    window.toggleStayPaid = async function(id) {
+    window.toggleStayPaid = function(id) {
       const st = data.stays.find(s => s.id === id);
       if (!st) return;
       st.paid = !st.paid;
       saveLocalData();
       render();
       showToast(st.paid ? `${st.person} 已標記為「已繳」` : `${st.person} 已標記為「未繳」`);
-      await cloudPost({ action: "upsert", entity: "stays", item: st }, true);
+      cloudMutate({ action: "upsert", entity: "stays", item: st });
     };
 
     window.openStayModal = function(id) {
       const st = id
         ? data.stays.find(s => s.id === id)
-        : { location: "高雄住宿", dateLabel: "", person: "志權", roomType: "兩人房", rooms: 1, nights: 1, price: 0, paid: false, note: "" };
+        : { location: "高雄住宿", date: "", person: "志權", roomType: "兩人房", rooms: 1, nights: 1, price: 0, paid: false, note: "" };
+      const dateVal = getStayDateText(st);
 
       openModal(`
         <div class="p-5 overflow-y-auto">
@@ -1075,8 +1226,8 @@
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">入住日期</label>
-              <input id="fStayDate" type="text" value="${esc(st.dateLabel)}" placeholder="例如：12/09" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">入住日期（例如：12/08 或 12/09–12/10）</label>
+              <input id="fStayDate" type="text" value="${esc(dateVal)}" placeholder="例如：12/08 或 12/09–12/10" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div>
@@ -1104,16 +1255,18 @@
           <div class="flex gap-2 mt-5">
             ${id ? `<button type="button" onclick="confirmDelete('stays', '${id}', '這筆住宿')" class="px-4 py-3 rounded-xl bg-rose-50 text-rose-600 font-bold text-sm">刪除</button>` : ""}
             <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
-            <button type="button" onclick="saveStay('${id || ""}')" class="flex-1 py-3 rounded-xl bg-teal-700 text-white font-bold text-sm">儲存並同步</button>
+            <button type="button" onclick="saveStay('${id || ""}')" class="flex-1 py-3 rounded-xl bg-[#0f766e] text-white font-bold text-sm">儲存並同步</button>
           </div>
         </div>
       `);
     };
 
-    window.saveStay = async function(id) {
+    window.saveStay = function(id) {
+      const dateStr = document.getElementById("fStayDate").value.trim();
       const payload = {
         location: document.getElementById("fStayLoc").value.trim() || "其他住宿",
-        dateLabel: document.getElementById("fStayDate").value.trim(),
+        date: dateStr,
+        dateLabel: dateStr,
         person: document.getElementById("fStayPerson").value,
         roomType: document.getElementById("fStayType").value.trim() || "客房",
         rooms: Math.max(1, Number(document.getElementById("fStayRooms").value) || 1),
@@ -1134,7 +1287,7 @@
       closeModal();
       render();
       showToast(id ? "已更新住宿明細" : "已新增住宿項目");
-      await cloudPost({ action: "upsert", entity: "stays", item });
+      cloudMutate({ action: "upsert", entity: "stays", item });
     };
 
     window.confirmDelete = function(entity, id, label) {
@@ -1142,7 +1295,7 @@
         <div class="p-5 text-center">
           <div class="text-3xl mb-2">🗑️</div>
           <h3 class="text-base font-bold text-slate-900">確定要刪除${label}嗎？</h3>
-          <p class="text-xs text-slate-500 mt-1">刪除後將會同步更新雲端資料。</p>
+          <p class="text-xs text-slate-500 mt-1">刪除後將會自動同步更新雲端資料。</p>
           <div class="flex gap-2 mt-5">
             <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
             <button type="button" onclick="executeDelete('${entity}', '${id}')" class="flex-1 py-3 rounded-xl bg-rose-600 text-white font-bold text-sm">確定刪除</button>
@@ -1151,81 +1304,17 @@
       `);
     };
 
-    window.executeDelete = async function(entity, id) {
+    window.executeDelete = function(entity, id) {
       data[entity] = data[entity].filter(x => x.id !== id);
       saveLocalData();
       closeModal();
       render();
       showToast("已刪除項目");
-      await cloudPost({ action: "delete", entity, id });
+      cloudMutate({ action: "delete", entity, id });
     };
 
     // =========================================================================
-    // 8. 同步設定彈窗（無密碼，含匯出 CSV 與 JSON 備份/還原）
-    // =========================================================================
-    function openSettingsModal() {
-      openModal(`
-        <div class="p-5 overflow-y-auto">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-bold text-slate-900">⚙️ 同步設定與資料備份</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 text-xl px-2">✕</button>
-          </div>
-
-          <div class="space-y-3.5">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script 網頁應用程式網址</label>
-              <input id="cfgUrl" type="url" value="${esc(cfg.gasUrl)}" placeholder="https://script.google.com/macros/s/.../exec"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-teal-600" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">目前使用者身分（記錄修改者名稱）</label>
-              <select id="cfgEditor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-teal-600">
-                ${EDITORS.map(m => `<option value="${m}" ${cfg.editor === m ? "selected" : ""}>${m}</option>`).join("")}
-              </select>
-            </div>
-
-            <button type="button" onclick="saveSettingsAndSync()"
-              class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-sm transition">
-              💾 儲存並立即同步
-            </button>
-
-            <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-[11px] text-teal-800 leading-relaxed">
-              💡 連線後若雲端試算表為空，App 會自動將 7 天行程與 8 筆住宿明細寫入雲端初始化；已連線時每 20 秒自動背景同步一次。
-            </div>
-
-            <div class="pt-3 border-t border-slate-200">
-              <div class="text-xs font-bold text-slate-700 mb-2">📂 匯出與離線備份</div>
-              <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="exportCSV()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">📊 匯出 CSV</button>
-                <button type="button" onclick="exportJSON()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">📤 匯出 JSON</button>
-                <label class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs text-center cursor-pointer">
-                  📥 匯入 JSON
-                  <input type="file" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-      `);
-    }
-
-    window.saveSettingsAndSync = async function() {
-      cfg.gasUrl = document.getElementById("cfgUrl").value.trim();
-      cfg.editor = document.getElementById("cfgEditor").value;
-      saveConfig();
-      closeModal();
-      if (isConnected()) {
-        await cloudSync(false);
-      } else {
-        ui.syncState = "local";
-        updateSyncBar();
-        showToast("已儲存設定（本機模式）");
-      }
-    };
-
-    // =========================================================================
-    // 9. 複製 LINE 結算文字 & 匯出 CSV / JSON
+    // 8. 複製 LINE 結算明細 & 匯出開銷 CSV
     // =========================================================================
     window.copyLineSettlement = function() {
       const s = calcExpenseStats();
@@ -1237,107 +1326,39 @@
         "📊 公費總計（不含住宿）",
         `• 油錢交通：${fmtMoney(s.fuel)}`,
         `• 餐飲費用：${fmtMoney(s.meal)}`,
-        `• 門票及其他公費：${fmtMoney(s.other)}`,
-        `• 合計公費：${fmtMoney(s.totalPublic)}`,
+        `• 門票/其他：${fmtMoney(s.other)}`,
+        `• 公費合計：${fmtMoney(s.totalPublic)}`,
         `（有志代墊 ${fmtMoney(s.paidYouzhi)}｜婉麗代墊 ${fmtMoney(s.paidWanli)}）`,
         "",
-        "🧾 公費結算（油錢/其他÷3組，餐費÷2組、雅莉不參與）",
-        `• 志權：油錢 ${fmtMoney(s.fuelShare)} ＋ 餐費 ${fmtMoney(s.mealShare)} → 應補繳 ${fmtMoney(s.zhiquanTotal)}`,
-        `• 雅莉：油錢 ${fmtMoney(s.fuelShare)}（餐費不參與）→ 應補繳 ${fmtMoney(s.yaliTotal)}`,
+        `🧾 公費結算（油錢/其他÷${splitCfg.fuelGroups}組，餐費÷${splitCfg.mealGroups}組、雅莉不參與）`,
+        `• 志權：油錢/其他 ${fmtMoney(s.fuelShare)} ＋ 餐費 ${fmtMoney(s.mealShare)} → 應補繳 ${fmtMoney(s.zhiquanTotal)}`,
+        `• 雅莉：油錢/其他 ${fmtMoney(s.fuelShare)}（餐費不參與）→ 應補繳 ${fmtMoney(s.yaliTotal)}`,
         `• 有志(含婉麗)：應分攤 ${fmtMoney(s.youzhiTotal)}，實墊 ${fmtMoney(s.totalPaid)} → ${s.youzhiNet >= 0 ? "應收回 " + fmtMoney(s.youzhiNet) : "應補繳 " + fmtMoney(Math.abs(s.youzhiNet))}`,
         "",
         "🏨 個人住宿待繳提醒（各自負擔，無需分攤）",
         ...["志權", "雅莉", "有志"].map(m => {
           const st = stays[m];
-          return `• ${m}：待繳 ${fmtMoney(st.unpaid)}${st.pending > 0 ? `（另有 ${st.pending} 筆待補價）` : ""}`;
+          return `• ${m}：未繳 ${fmtMoney(st.unpaid)}${st.pending > 0 ? `（另有 ${st.pending} 筆待補價）` : ""}`;
         })
       ];
       copyText(lines.join("\n"));
     };
 
     window.exportCSV = function() {
-      let csv = "\uFEFF天數,類別,項目說明,金額(TWD),代墊人,紀錄者\n";
+      let csv = "\uFEFF天數,分類,項目說明,金額(TWD),代墊人,備註\n";
       data.expenses.forEach(e => {
-        csv += `Day ${e.day},"${e.category}","${(e.note || "").replace(/"/g, '""')}",${e.amount},"${e.payer}","${e.editor || ""}"\n`;
+        csv += `Day ${e.day},"${e.category}","${(e.title || "").replace(/"/g, '""')}",${e.amount},"${e.payer}","${(e.note || "").replace(/"/g, '""')}"\n`;
       });
-      downloadBlob(csv, "寶島旅遊2026_每日開銷.csv", "text/csv;charset=utf-8;");
-      showToast("已匯出 CSV（可直接貼回 Google Sheets）");
-    };
-
-    window.exportJSON = function() {
-      downloadBlob(JSON.stringify(data, null, 2), "寶島旅遊2026_備份.json", "application/json;charset=utf-8;");
-      showToast("已匯出 JSON 備份");
-    };
-
-    window.importJSON = function(ev) {
-      const file = ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!Array.isArray(parsed.itinerary) || !Array.isArray(parsed.stays)) {
-            return showToast("JSON 檔案格式不正確");
-          }
-          data = {
-            itinerary: parsed.itinerary,
-            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-            stays: parsed.stays
-          };
-          saveLocalData();
-          closeModal();
-          render();
-          showToast("已成功匯入 JSON 備份");
-        } catch (err) {
-          showToast("讀取檔案失敗");
-        }
-      };
-      reader.readAsText(file);
-    };
-
-    function downloadBlob(content, filename, type) {
-      const blob = new Blob([content], { type });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = "寶島旅遊2026_每日開銷.csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    // =========================================================================
-    // 10. 事件綁定與啟動
-    // =========================================================================
-    // 8. 複製 LINE 結算文字
-    // =========================================================================
-    window.copyLineSettlement = function() {
-      const s = calcExpenseStats();
-      const stays = calcStayStats();
-      const lines = [
-        "【寶島旅遊 2026｜公費分攤與住宿結算】",
-        "12/8–12/14",
-        "",
-        "📊 公費總計（不含住宿）",
-        `• 油錢交通：${fmtMoney(s.fuel)}`,
-        `• 餐飲費用：${fmtMoney(s.meal)}`,
-        `• 門票/其他公費：${fmtMoney(s.other)}`,
-        `• 合計公費：${fmtMoney(s.totalPublic)}`,
-        `（有志代墊 ${fmtMoney(s.paidYouzhi)}｜婉麗代墊 ${fmtMoney(s.paidWanli)}）`,
-        "",
-        "🧾 公費結算（油錢/其他÷3組，餐費÷2組、雅莉不參與）",
-        `• 志權：油錢 ${fmtMoney(s.fuelShare)} ＋ 餐費 ${fmtMoney(s.mealShare)} → 應補繳 ${fmtMoney(s.zhiquanTotal)}`,
-        `• 雅莉：油錢 ${fmtMoney(s.fuelShare)}（餐費不參與）→ 應補繳 ${fmtMoney(s.yaliTotal)}`,
-        `• 有志(含婉麗)：應分攤 ${fmtMoney(s.youzhiTotal)}，實墊 ${fmtMoney(s.totalPaid)} → ${s.youzhiNet >= 0 ? "應收回 " + fmtMoney(s.youzhiNet) : "應補繳 " + fmtMoney(Math.abs(s.youzhiNet))}`,
-        "",
-        "🏨 個人住宿待繳提醒（各自負擔，無需分攤）",
-        ...["志權", "雅莉", "有志"].map(m => {
-          const st = stays[m];
-          return `• ${m}：待繳 ${fmtMoney(st.unpaid)}${st.pending > 0 ? `（另有 ${st.pending} 筆待補價）` : ""}`;
-        })
-      ];
-      copyText(lines.join("\n"));
+      showToast("已匯出開銷 CSV");
     };
 
     // =========================================================================
@@ -1351,13 +1372,13 @@
       });
     });
 
-    document.getElementById("btnSyncStatus").addEventListener("click", () => {
-      cloudSync(false);
+    document.getElementById("btnSyncPill").addEventListener("click", () => {
+      cloudSync(true);
     });
 
-    // 啟動渲染與首次自動同步
+    // 啟動：先顯示本機快取，同時背景拉取雲端最新資料
     render();
-    cloudSync(true);
+    cloudSync(false);
   </script>
 </body>
 </html>
