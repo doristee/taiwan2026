@@ -51,18 +51,81 @@
     .animate-slide-up {
       animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
+    /* A4 列印與 PDF 匯出專用樣式 */
+    .report-section {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .report-table th,
+    .report-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .report-table th {
+      background-color: #f0fdfa;
+      color: #0f766e;
+      font-weight: 700;
+    }
+    .report-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #appHeader,
+      #appMain,
+      #appNav,
+      #modalOverlay,
+      #toast,
+      .no-print {
+        display: none !important;
+      }
+      #printReportOverlay {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+        height: auto !important;
+        padding: 0 !important;
+      }
+      #printReportSheet {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- ==================== 頂部深綠色標題列與同步狀態膠囊 ==================== -->
-  <header class="sticky top-0 z-30 bg-gradient-to-r from-[#0f766e] to-[#0d9488] text-white shadow-md safe-top">
+  <header id="appHeader" class="sticky top-0 z-30 bg-gradient-to-r from-[#0f766e] to-[#0d9488] text-white shadow-md safe-top">
     <div class="max-w-lg mx-auto px-4 pb-3 flex items-center justify-between gap-2">
       <div class="min-w-0">
         <h1 class="text-base sm:text-lg font-bold tracking-wide truncate">寶島旅遊 2026</h1>
         <p class="text-xs text-teal-100 mt-0.5">12/8–12/14</p>
       </div>
-      <!-- 點擊可手動立即同步 -->
       <button id="btnSyncPill" type="button"
         class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 transition">
         <span id="syncIcon" class="leading-none">🔄</span>
@@ -74,8 +137,8 @@
   <!-- ==================== 主內容顯示區 ==================== -->
   <main id="appMain" class="flex-1 max-w-lg w-full mx-auto px-3.5 pt-3.5 main-pad"></main>
 
-  <!-- ==================== 底部固定 4 分頁導覽列（嚴格順序：行程表 → 住宿費用 → 每日開銷 → 分攤結算） ==================== -->
-  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom">
+  <!-- ==================== 底部固定 4 分頁導覽列 ==================== -->
+  <nav id="appNav" class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom">
     <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
       <button type="button" data-tab="itinerary" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -109,8 +172,35 @@
     <div id="modalBox" class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"></div>
   </div>
 
+  <!-- ==================== 全螢幕 A4 PDF 報表預覽與列印層 ==================== -->
+  <div id="printReportOverlay" class="fixed inset-0 z-[60] bg-slate-200/95 hidden overflow-y-auto">
+    <!-- 頂部操作列（列印時自動隱藏） -->
+    <div class="no-print sticky top-0 z-10 bg-slate-900 text-white shadow-md safe-top">
+      <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="text-sm font-bold truncate">📄 PDF 報表預覽（A4）</div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="window.print()"
+            class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            🖨️ 列印 / 儲存為 PDF
+          </button>
+          <button type="button" onclick="closePdfReport()"
+            class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold transition">
+            ✕ 關閉
+          </button>
+        </div>
+      </div>
+      <div class="bg-slate-800/90 text-slate-300 text-[11px] px-4 py-1.5 text-center border-t border-slate-700/80">
+        💡 電腦版請選擇「另存為 PDF」；iPhone 請於列印畫面雙指放大預覽圖再點分享存成 PDF
+      </div>
+    </div>
+    <!-- A4 紙張預覽區 -->
+    <div class="p-3 sm:p-6">
+      <div id="printReportSheet" class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-8"></div>
+    </div>
+  </div>
+
   <!-- ==================== 輕量提示 Toast ==================== -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300">
     <div id="toastMsg" class="bg-slate-900/90 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg whitespace-nowrap"></div>
   </div>
 
@@ -118,8 +208,8 @@
     // =========================================================================
     // 0. 核心常數與設定（免密碼、免設定、自動同步）
     // =========================================================================
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxCIyaxQ01cAIqHpqHPnk8Lv8Oea2cdvTL1Rr6R5_-dxg6EAdNeKlAqz5ZUDVGcAjpr/exec';
-    const STORAGE_KEY = 'taiwan_trip_2026_autosync_v6';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCIyaxQ01cAIqHpqHPnk8Lv8Oea2cdvTL1Rr6R5_-dxg6EAdNeKlAqz5ZUDVGcAjpr/exec';
+    const STORAGE_KEY = 'taiwan_trip_2026_autosync_v7';
     const ALL_GROUPS = ['有志', '志權', '雅莉'];
 
     const DAY_META = [
@@ -128,7 +218,7 @@
       { day: 3, date: '12/10 (四)', short: '12/10 阿里山', title: '前往阿里山森林遊樂區', stay: '阿里山森林遊樂區內飯店' },
       { day: 4, date: '12/11 (五)', short: '12/11 返高雄', title: '阿里山日出 & 返回高雄', stay: '高雄市區' },
       { day: 5, date: '12/12 (六)', short: '12/12 屏東恆春', title: '屏東朋友拜訪 & 佛陀紀念館 & 恆春夕陽', stay: '恆春住宿民宿' },
-      { day: 6, date: '12/13 (日)', short: '12/13 恆春墾丁', title: '恆春半島生態與地標深度遊', stay: '恆春住宿民宿' },
+      { day: 6, date: '12/13 (日)', short: '12/13 墾丁', title: '恆春半島生態與地標深度遊', stay: '恆春住宿民宿' },
       { day: 7, date: '12/14 (一)', short: '12/14 返程', title: '墾丁返回高雄 & 回程吉隆坡', stay: '返抵吉隆坡' }
     ];
 
@@ -205,11 +295,12 @@
     // =========================================================================
     function loadLocalData() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('taiwan_trip_2026_autosync_v6');
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.itinerary) && Array.isArray(parsed.expenses) && Array.isArray(parsed.stays)) {
-            return parsed;
+          const staysArr = Array.isArray(parsed.stays) ? parsed.stays : (Array.isArray(parsed.accommodations) ? parsed.accommodations : null);
+          if (parsed && Array.isArray(parsed.itinerary) && Array.isArray(parsed.expenses) && staysArr) {
+            return { itinerary: parsed.itinerary, expenses: parsed.expenses, stays: staysArr };
           }
         }
       } catch (e) {}
@@ -229,7 +320,8 @@
       expenseFilterDay: 0,
       flightOpen: false,
       syncState: 'syncing', // synced | syncing | offline
-      modalOpen: false
+      modalOpen: false,
+      reportOpen: false
     };
 
     let expenseModalState = {
@@ -243,7 +335,7 @@
     };
 
     // =========================================================================
-    // 3. Google Apps Script 自動同步引擎（所有請求皆有 try/catch 防白屏）
+    // 3. Google Apps Script 自動同步引擎
     // =========================================================================
     function updateSyncPill() {
       const icon = document.getElementById('syncIcon');
@@ -257,7 +349,7 @@
         label.textContent = '同步中...';
       } else {
         icon.textContent = '⚠️';
-        label.textContent = '離線';
+        label.textContent = '離線模式';
       }
     }
 
@@ -265,14 +357,16 @@
       ui.syncState = 'syncing';
       updateSyncPill();
       try {
-        const res = await fetch(`${GAS_URL}?action=sync`, { method: 'GET' });
+        const res = await fetch(`${SCRIPT_URL}?action=sync`, { method: 'GET' });
         const json = await res.json();
         if (json && json.ok === false) throw new Error(json.error || '雲端回應錯誤');
 
         const src = (json && json.data && typeof json.data === 'object') ? json.data : json;
         const itList = Array.isArray(src.itinerary) ? src.itinerary : [];
         const exList = Array.isArray(src.expenses) ? src.expenses : [];
-        const stList = Array.isArray(src.stays) ? src.stays : [];
+        const stList = Array.isArray(src.stays)
+          ? src.stays
+          : (Array.isArray(src.accommodations) ? src.accommodations : []);
 
         if (itList.length === 0 && exList.length === 0 && stList.length === 0) {
           await cloudSeed();
@@ -284,7 +378,7 @@
         saveLocalData();
         ui.syncState = 'synced';
         updateSyncPill();
-        if (!ui.modalOpen) render();
+        if (!ui.modalOpen && !ui.reportOpen) render();
         if (manual) showToast('已同步最新雲端資料');
       } catch (err) {
         ui.syncState = 'offline';
@@ -295,7 +389,7 @@
 
     async function cloudSeed() {
       try {
-        const res = await fetch(GAS_URL, {
+        const res = await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -321,7 +415,7 @@
       ui.syncState = 'syncing';
       updateSyncPill();
       try {
-        const res = await fetch(GAS_URL, {
+        const res = await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
@@ -333,11 +427,12 @@
         if (Array.isArray(src.itinerary)) data.itinerary = src.itinerary;
         if (Array.isArray(src.expenses)) data.expenses = src.expenses;
         if (Array.isArray(src.stays)) data.stays = src.stays;
+        else if (Array.isArray(src.accommodations)) data.stays = src.accommodations;
         saveLocalData();
 
         ui.syncState = 'synced';
         updateSyncPill();
-        if (!ui.modalOpen) render();
+        if (!ui.modalOpen && !ui.reportOpen) render();
       } catch (err) {
         ui.syncState = 'offline';
         updateSyncPill();
@@ -345,9 +440,8 @@
     }
 
     // =========================================================================
-    // 4. 共用工具函式（導航網址、繳款識別、日期解析、Toast、彈窗、剪貼簿）
+    // 4. 共用工具函式
     // =========================================================================
-    /** 取得行程項目的最新 Google 地圖導航連結 */
     function getMapUrl(item) {
       const q = (item && item.mapQuery && String(item.mapQuery).trim())
         ? String(item.mapQuery).trim()
@@ -356,17 +450,14 @@
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
     }
 
-    /** 判斷是否為「公費繳款」紀錄 */
     function isPaymentRecord(item) {
       return Boolean(item && (item.recordType === 'payment' || item.recordType === 'repayment'));
     }
 
-    /** 取得一般公費開銷（排除繳款紀錄） */
     function getRegularExpenses() {
       return (data.expenses || []).filter(e => !isPaymentRecord(e));
     }
 
-    /** 取得所有已繳公費紀錄並正規化欄位（相容 from/payer 與 to/recipient） */
     function getPaymentRecords() {
       return (data.expenses || [])
         .filter(e => isPaymentRecord(e))
@@ -385,6 +476,24 @@
     function getTodayMonthDay() {
       const d = new Date();
       return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getNowDateTimeStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${y}/${m}/${day} ${hh}:${mm}`;
+    }
+
+    function getFileDateTag() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}${m}${day}`;
     }
 
     function normalizeCategory(cat) {
@@ -415,10 +524,6 @@
       return getDefaultSplitGroups(exp.category);
     }
 
-    /**
-     * 智慧入住日期解析（回傳 month * 100 + day，空白或無法解析者回傳 9999）
-     * 支援：12/08、12/8、12/09–12/10、12/09-12/10、2026/12/09、2026-12-09、12月8日
-     */
     function parseCheckInSortKey(dateStr) {
       if (!dateStr || typeof dateStr !== 'string') return 9999;
       const firstPart = dateStr.split(/[–—~～-]/)[0].trim();
@@ -427,6 +532,18 @@
       m = firstPart.match(/(\d{1,2})\s*[\/\-月]\s*(\d{1,2})/);
       if (m) return Number(m[1]) * 100 + Number(m[2]);
       return 9999;
+    }
+
+    function getSortedStaysList() {
+      return [...(data.stays || [])].sort((a, b) => {
+        const ka = parseCheckInSortKey(a.date || a.dateLabel || '');
+        const kb = parseCheckInSortKey(b.date || b.dateLabel || '');
+        if (ka !== kb) return ka - kb;
+        const la = (a.location || '').trim();
+        const lb = (b.location || '').trim();
+        if (la !== lb) return la.localeCompare(lb, 'zh-Hant');
+        return (a.person || '').localeCompare(b.person || '', 'zh-Hant');
+      });
     }
 
     function fmtMoney(n) {
@@ -455,7 +572,7 @@
       toastTimer = setTimeout(() => {
         el.classList.remove('opacity-100');
         el.classList.add('opacity-0');
-      }, 2200);
+      }, 2400);
     }
 
     function openModal(html) {
@@ -683,7 +800,6 @@
       const doneCount = dayItems.filter(i => i.done).length;
 
       return `
-        <!-- 可折疊航班與行李資訊卡 -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 mb-3 overflow-hidden">
           <button type="button" onclick="toggleFlight()"
             class="w-full px-4 py-3 flex items-center justify-between text-left active:bg-slate-50 transition">
@@ -712,7 +828,6 @@
           ` : ''}
         </section>
 
-        <!-- Day 1 ~ Day 7 橫向滑動選擇器 -->
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
           ${DAY_META.map(d => {
             const active = d.day === ui.selectedDay;
@@ -730,7 +845,6 @@
           }).join('')}
         </div>
 
-        <!-- 當日摘要卡 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-[#0f766e]">Day ${meta.day} ・ ${esc(meta.date)}</span>
@@ -740,7 +854,6 @@
           <div class="text-xs text-slate-500 mt-1.5 pt-2 border-t border-slate-100">🏨 夜宿：${esc(meta.stay)}</div>
         </div>
 
-        <!-- 行程卡片列表 -->
         <div class="space-y-2.5">
           ${dayItems.length === 0 ? `
             <div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-dashed border-slate-300">
@@ -783,7 +896,6 @@
           `).join('')}
         </div>
 
-        <!-- 新增行程按鈕 -->
         <button type="button" onclick="openItineraryModal(null)"
           class="w-full mt-3.5 py-3.5 rounded-2xl bg-[#0d9488] hover:bg-[#0f766e] active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition">
           <span class="text-lg leading-none">＋</span> 新增 Day ${ui.selectedDay} 行程
@@ -791,11 +903,11 @@
       `;
     }
 
-    // ==================== 分頁 2：住宿費用（智慧日期排序與分組） ====================
+    // ==================== 分頁 2：住宿費用 ====================
     function renderStaysTab() {
       const stats = calcStayStats();
-
       const groupMap = new Map();
+
       (data.stays || []).forEach(st => {
         const rawDate = st.date || st.dateLabel || '';
         const sortKey = parseCheckInSortKey(rawDate);
@@ -821,7 +933,6 @@
       });
 
       return `
-        <!-- 頂部 3 張各組住宿摘要卡 -->
         <div class="grid grid-cols-3 gap-2 mb-3.5">
           ${ALL_GROUPS.map(m => {
             const st = stats[m];
@@ -838,7 +949,6 @@
           }).join('')}
         </div>
 
-        <!-- 依日期由早到晚分組列表 -->
         <div class="space-y-4">
           ${sortedGroups.map(grp => `
             <div>
@@ -887,7 +997,6 @@
           `).join('')}
         </div>
 
-        <!-- 新增住宿按鈕 -->
         <button type="button" onclick="openStayModal(null)"
           class="w-full mt-4 py-3.5 rounded-2xl bg-[#0d9488] hover:bg-[#0f766e] active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition">
           <span class="text-lg leading-none">＋</span> 新增住宿項目
@@ -905,7 +1014,6 @@
       list.sort((a, b) => Number(a.day) - Number(b.day));
 
       return `
-        <!-- 頂部 3 張統計卡 -->
         <div class="grid grid-cols-3 gap-2 mb-3">
           <div class="bg-gradient-to-br from-[#0f766e] to-[#0d9488] text-white rounded-2xl p-3 shadow-sm">
             <div class="text-[11px] text-teal-100">公費總計</div>
@@ -916,18 +1024,16 @@
             <div class="text-sm sm:text-base font-bold text-amber-700 mt-0.5">${fmtMoney(s.fuelAndOther)}</div>
           </div>
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
-            <div class="text-[11px] text-slate-500">🍽️ 餐費小計</div>
+            <div class="text-[11px] text-slate-500">🍽️ 餐飲費用</div>
             <div class="text-sm sm:text-base font-bold text-emerald-700 mt-0.5">${fmtMoney(s.mealTotal)}</div>
           </div>
         </div>
 
-        <!-- 新增開銷按鈕 -->
         <button type="button" onclick="openExpenseModal(null)"
           class="w-full py-3.5 mb-3 rounded-2xl bg-[#0d9488] hover:bg-[#0f766e] active:scale-[0.99] text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
           <span class="text-lg leading-none">＋</span> 記一筆開銷
         </button>
 
-        <!-- 日期篩選膠囊 -->
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
           <button type="button" onclick="setExpenseFilter(0)"
             class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${ui.expenseFilterDay === 0 ? 'bg-[#0f766e] text-white border-[#0f766e]' : 'bg-white text-slate-600 border-slate-200'}">
@@ -944,7 +1050,6 @@
           }).join('')}
         </div>
 
-        <!-- 開銷卡片清單 -->
         <div class="space-y-2.5">
           ${list.length === 0 ? `
             <div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-dashed border-slate-300">
@@ -993,7 +1098,7 @@
       `;
     }
 
-    // ==================== 分頁 4：分攤結算 ====================
+    // ==================== 分頁 4：分攤結算 + 匯出報表 ====================
     function renderSettlementTab() {
       const s = calcExpenseSettlement();
       const stays = calcStayStats();
@@ -1148,7 +1253,7 @@
         </div>
 
         <!-- 個人住宿待繳提醒 -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3">
           <h3 class="text-sm font-bold text-slate-900">🏠 個人住宿待繳提醒</h3>
           <p class="text-[11px] text-slate-500 mb-2.5">各自負擔，不參與公費分攤</p>
           <div class="divide-y divide-slate-100">
@@ -1170,6 +1275,24 @@
           </div>
         </div>
 
+        <!-- 新增：匯出報表（PDF / Excel） -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-3.5">
+          <h3 class="text-sm font-bold text-slate-900 mb-1">📊 匯出報表（PDF / Excel）</h3>
+          <p class="text-[11px] text-slate-500 mb-3">匯出完整公費分攤、每日開銷、繳款紀錄與個人住宿明細</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="openPdfReport()"
+              class="py-3 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+              <span>📄</span>
+              <span>匯出 PDF 報表</span>
+            </button>
+            <button type="button" onclick="exportExcelReport()"
+              class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+              <span>📊</span>
+              <span>匯出 Excel (.xls)</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 複製完整結算明細 -->
         <button type="button" onclick="copyLineSettlement()"
           class="w-full py-3.5 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-md transition">
@@ -1179,7 +1302,460 @@
     }
 
     // =========================================================================
-    // 7. 互動操作與彈窗（行程、住宿、開銷、繳款、個人查帳明細、刪除確認）
+    // 7. 匯出報表功能（A4 PDF 預覽列印 & SheetJS Excel .xlsx 下載）
+    // =========================================================================
+    window.openPdfReport = function() {
+      const s = calcExpenseSettlement();
+      const regularExpenses = getRegularExpenses().sort((a, b) => Number(a.day) - Number(b.day));
+      const payments = getPaymentRecords();
+      const sortedStays = getSortedStaysList();
+      const exportedAt = getNowDateTimeStr();
+
+      const sheetHtml = `
+        <div class="space-y-6 text-slate-900">
+          <!-- 報表標題 -->
+          <div class="border-b-2 border-[#0f766e] pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-[#0f766e]">寶島旅遊 2026 — 結算與費用明細報表</h1>
+              <p class="text-xs text-slate-600 mt-1">旅遊日期：2026/12/08 – 2026/12/14</p>
+            </div>
+            <div class="text-xs text-slate-500 sm:text-right">
+              匯出時間：${esc(exportedAt)}
+            </div>
+          </div>
+
+          <!-- 1. 公費總覽與轉帳結算建議 -->
+          <section class="report-section">
+            <h2 class="text-sm font-bold text-[#0f766e] mb-2">1. 公費總覽與轉帳結算建議</h2>
+            <div class="grid grid-cols-3 gap-2 mb-3">
+              <div class="border border-teal-200 bg-teal-50/70 rounded-xl p-2.5">
+                <div class="text-[11px] text-teal-800">公費總計（不含住宿）</div>
+                <div class="text-base font-bold text-[#0f766e] mt-0.5">${fmtMoney(s.totalPublic)}</div>
+              </div>
+              <div class="border border-slate-200 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-500">油錢與其他</div>
+                <div class="text-base font-bold text-slate-800 mt-0.5">${fmtMoney(s.fuelAndOther)}</div>
+              </div>
+              <div class="border border-slate-200 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-500">餐飲費用</div>
+                <div class="text-base font-bold text-slate-800 mt-0.5">${fmtMoney(s.mealTotal)}</div>
+              </div>
+            </div>
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+              <div class="text-xs font-bold text-slate-700 mb-1.5">轉帳結算建議（扣除已繳後）：</div>
+              ${s.transfers.length === 0
+                ? `<div class="text-xs font-semibold text-emerald-700">✅ 全體已結清，無需轉帳。</div>`
+                : `<ul class="space-y-1 text-xs">
+                     ${s.transfers.map(t => `<li class="flex justify-between"><span>• <strong>${esc(t.from)}</strong> → 轉帳給 <strong>${esc(t.to)}</strong></span><strong class="text-[#0f766e]">${fmtMoney(t.amount)}</strong></li>`).join('')}
+                   </ul>`
+              }
+            </div>
+          </section>
+
+          <!-- 2. 各組公費分攤摘要表 -->
+          <section class="report-section">
+            <h2 class="text-sm font-bold text-[#0f766e] mb-2">2. 各組公費分攤摘要表（不含住宿費）</h2>
+            <div class="overflow-x-auto">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>組別</th>
+                    <th style="text-align:right;">參與筆數</th>
+                    <th style="text-align:right;">應分攤總額</th>
+                    <th style="text-align:right;">已代墊總額</th>
+                    <th style="text-align:right;">已繳 / 已收回</th>
+                    <th style="text-align:right;">未繳餘額 / 尚應收回</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ALL_GROUPS.map(gKey => {
+                    const g = s.groups[gKey];
+                    const remR = Math.round(g.remainingNet);
+                    const paidR = Math.round(g.paidOut);
+                    const recR = Math.round(g.receivedIn);
+                    const payText = paidR > 0 ? `已繳 ${fmtMoney(paidR)}` : (recR > 0 ? `已收回 ${fmtMoney(recR)}` : 'NT$ 0');
+                    const remText = remR > 0 ? `尚應收回 ${fmtMoney(remR)}` : (remR < 0 ? `未繳餘額 ${fmtMoney(Math.abs(remR))}` : '已結清');
+                    return `
+                      <tr>
+                        <td><strong>${esc(g.name)}</strong>${g.sub ? ` (${esc(g.sub)})` : ''}</td>
+                        <td style="text-align:right;">${g.count}</td>
+                        <td style="text-align:right;">${fmtMoney(g.share)}</td>
+                        <td style="text-align:right;">${fmtMoney(g.advanced)}</td>
+                        <td style="text-align:right;">${payText}</td>
+                        <td style="text-align:right;font-weight:700;color:${remR < 0 ? '#e11d48' : '#0f766e'};">${remText}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 3. 每日開銷明細表 -->
+          <section class="report-section">
+            <h2 class="text-sm font-bold text-[#0f766e] mb-2">3. 每日開銷明細表（共 ${regularExpenses.length} 筆）</h2>
+            ${regularExpenses.length === 0 ? `<p class="text-xs text-slate-500">目前尚無開銷紀錄。</p>` : `
+              <div class="overflow-x-auto">
+                <table class="report-table">
+                  <thead>
+                    <tr>
+                      <th>日期</th>
+                      <th>分類</th>
+                      <th>項目</th>
+                      <th>代墊人</th>
+                      <th>分攤組別</th>
+                      <th style="text-align:right;">總金額</th>
+                      <th style="text-align:right;">每組金額</th>
+                      <th>備註</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${regularExpenses.map(exp => {
+                      const cat = normalizeCategory(exp.category);
+                      const payer = normalizePayer(exp.payer);
+                      const split = getEffectiveSplitGroups(exp);
+                      const amt = Number(exp.amount) || 0;
+                      const per = Math.round(amt / split.length);
+                      const meta = DAY_META.find(d => d.day === Number(exp.day));
+                      const dayLabel = meta ? `Day ${meta.day} (${meta.date.split(' ')[0]})` : `Day ${exp.day}`;
+                      return `
+                        <tr>
+                          <td>${esc(dayLabel)}</td>
+                          <td>${esc(cat)}</td>
+                          <td>${esc(exp.title || '一般開銷')}</td>
+                          <td>${esc(payer)}</td>
+                          <td>${esc(split.join('、'))}</td>
+                          <td style="text-align:right;font-weight:600;">${fmtMoney(amt)}</td>
+                          <td style="text-align:right;">${fmtMoney(per)}</td>
+                          <td>${esc(exp.note || '')}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </section>
+
+          <!-- 4. 已繳公費紀錄表 -->
+          <section class="report-section">
+            <h2 class="text-sm font-bold text-[#0f766e] mb-2">4. 已繳公費紀錄表（共 ${payments.length} 筆）</h2>
+            ${payments.length === 0 ? `<p class="text-xs text-slate-500">目前尚無已繳公費紀錄。</p>` : `
+              <div class="overflow-x-auto">
+                <table class="report-table">
+                  <thead>
+                    <tr>
+                      <th>繳款日期</th>
+                      <th>繳款人</th>
+                      <th>收款人</th>
+                      <th style="text-align:right;">金額</th>
+                      <th>備註</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${payments.map(p => `
+                      <tr>
+                        <td>${esc(p.day || '')}</td>
+                        <td>${esc(p.from)}</td>
+                        <td>${esc(p.to)}</td>
+                        <td style="text-align:right;font-weight:600;">${fmtMoney(p.amount)}</td>
+                        <td>${esc(p.note || '')}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </section>
+
+          <!-- 5. 個人住宿費用明細表 -->
+          <section class="report-section">
+            <h2 class="text-sm font-bold text-[#0f766e] mb-2">5. 個人住宿費用明細表（依入住日期排序，各自負擔）</h2>
+            <div class="overflow-x-auto">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>入住日期</th>
+                    <th>住宿地點</th>
+                    <th>負責人</th>
+                    <th>房型</th>
+                    <th style="text-align:right;">間數×晚數</th>
+                    <th style="text-align:right;">每晚單價</th>
+                    <th style="text-align:right;">小計</th>
+                    <th>狀態</th>
+                    <th>備註</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${sortedStays.map(st => {
+                    const price = Number(st.price) || 0;
+                    const rooms = Number(st.rooms) || 1;
+                    const nights = Number(st.nights) || 1;
+                    const sub = price * rooms * nights;
+                    return `
+                      <tr>
+                        <td>${esc(st.date || st.dateLabel || '待補')}</td>
+                        <td>${esc(st.location || '')}</td>
+                        <td><strong>${esc(st.person || '')}</strong></td>
+                        <td>${esc(st.roomType || '')}</td>
+                        <td style="text-align:right;">${rooms}間 × ${nights}晚</td>
+                        <td style="text-align:right;">${price > 0 ? fmtMoney(price) : '待補'}</td>
+                        <td style="text-align:right;font-weight:600;">${price > 0 ? fmtMoney(sub) : '待補'}</td>
+                        <td style="color:${st.paid ? '#059669' : '#e11d48'};font-weight:700;">${st.paid ? '已繳' : '未繳'}</td>
+                        <td>${esc(st.note || '')}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+
+      document.getElementById('printReportSheet').innerHTML = sheetHtml;
+      document.getElementById('printReportOverlay').classList.remove('hidden');
+      ui.reportOpen = true;
+    };
+
+    window.closePdfReport = function() {
+      document.getElementById('printReportOverlay').classList.add('hidden');
+      ui.reportOpen = false;
+    };
+
+    // 純 JavaScript 內建 Excel (SpreadsheetML XML) 多工作表匯出工具
+    function escapeXml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function buildXmlRow(cells, rowStyle) {
+      const cellXml = cells.map(cell => {
+        if (cell === null || cell === undefined) {
+          return '<Cell><Data ss:Type="String"></Data></Cell>';
+        }
+        const isObj = typeof cell === 'object' && cell !== null && ('v' in cell);
+        const val = isObj ? cell.v : cell;
+        const explicitStyle = isObj && cell.style ? cell.style : rowStyle;
+        const isNum = typeof val === 'number' && !Number.isNaN(val);
+        const styleId = explicitStyle || (isNum ? 'sNum' : 'sData');
+        const typeAttr = isNum ? 'Number' : 'String';
+        const content = isNum ? String(val) : escapeXml(val);
+        return `<Cell ss:StyleID="${styleId}"><Data ss:Type="${typeAttr}">${content}</Data></Cell>`;
+      }).join('');
+      return `<Row>${cellXml}</Row>`;
+    }
+
+    function buildXmlWorksheet(sheetName, colWidths, rowsXml) {
+      const colsXml = colWidths.map(w => `<Column ss:Width="${w}"/>`).join('');
+      return `
+        <Worksheet ss:Name="${escapeXml(sheetName)}">
+          <Table>
+            ${colsXml}
+            ${rowsXml.join('\n')}
+          </Table>
+        </Worksheet>
+      `;
+    }
+
+    window.exportExcelReport = function() {
+      try {
+        const s = calcExpenseSettlement();
+        const regularExpenses = getRegularExpenses().sort((a, b) => Number(a.day) - Number(b.day));
+        const payments = getPaymentRecords();
+        const sortedStays = getSortedStaysList();
+
+        // 工作表 1：結算總覽
+        const summaryRows = [
+          buildXmlRow([{ v: '寶島旅遊 2026 — 公費分攤結算總覽', style: 'sTitle' }]),
+          buildXmlRow(['旅遊日期', '2026/12/08 – 2026/12/14', '匯出時間', getNowDateTimeStr()]),
+          buildXmlRow([]),
+          buildXmlRow(['公費分類統計（不含住宿）', '金額 (TWD)'], 'sHeader'),
+          buildXmlRow(['油錢與其他', Math.round(s.fuelAndOther)]),
+          buildXmlRow(['餐飲費用', Math.round(s.mealTotal)]),
+          buildXmlRow([{ v: '公費總計', style: 'sBold' }, { v: Math.round(s.totalPublic), style: 'sNumBold' }]),
+          buildXmlRow([]),
+          buildXmlRow([{ v: '各組公費分攤摘要（不含住宿）', style: 'sSection' }]),
+          buildXmlRow(['組別', '參與筆數', '應分攤總額', '已代墊總額', '已繳部分', '已收回部分', '結算淨額', '結算狀態'], 'sHeader'),
+          ...ALL_GROUPS.map(gKey => {
+            const g = s.groups[gKey];
+            const remR = Math.round(g.remainingNet);
+            const status = remR > 0 ? `尚應收回 NT$ ${remR}` : (remR < 0 ? `未繳餘額 NT$ ${Math.abs(remR)}` : '已結清');
+            return buildXmlRow([
+              g.sub ? `${g.name}（${g.sub}）` : g.name,
+              g.count,
+              Math.round(g.share),
+              Math.round(g.advanced),
+              Math.round(g.paidOut),
+              Math.round(g.receivedIn),
+              remR,
+              status
+            ]);
+          }),
+          buildXmlRow([]),
+          buildXmlRow([{ v: '轉帳結算建議（扣除已繳後）', style: 'sSection' }]),
+          buildXmlRow(['付款人', '收款人', '轉帳金額 (TWD)'], 'sHeader'),
+          ...(s.transfers.length === 0
+            ? [buildXmlRow(['全體已結清', '-', 0])]
+            : s.transfers.map(t => buildXmlRow([t.from, t.to, Math.round(t.amount)])))
+        ];
+
+        // 工作表 2：每日開銷明細
+        const expenseRows = [
+          buildXmlRow(['日期', '分類', '項目說明', '代墊人', '分攤組別', '總金額 (TWD)', '每組分攤 (TWD)', '備註'], 'sHeader'),
+          ...regularExpenses.map(exp => {
+            const cat = normalizeCategory(exp.category);
+            const payer = normalizePayer(exp.payer);
+            const split = getEffectiveSplitGroups(exp);
+            const amt = Number(exp.amount) || 0;
+            const per = Math.round(amt / split.length);
+            const meta = DAY_META.find(d => d.day === Number(exp.day));
+            const dayLabel = meta ? `Day ${meta.day} (${meta.date.split(' ')[0]})` : `Day ${exp.day}`;
+            return buildXmlRow([
+              dayLabel,
+              cat,
+              exp.title || '一般開銷',
+              payer,
+              split.join('、'),
+              amt,
+              per,
+              exp.note || ''
+            ]);
+          })
+        ];
+
+        // 工作表 3：已繳公費紀錄
+        const paymentRows = [
+          buildXmlRow(['日期', '付款人', '收款人', '金額 (TWD)', '備註'], 'sHeader'),
+          ...payments.map(p => buildXmlRow([
+            p.day || '',
+            p.from,
+            p.to,
+            Number(p.amount) || 0,
+            p.note || ''
+          ]))
+        ];
+
+        // 工作表 4：住宿費用明細
+        const stayRows = [
+          buildXmlRow(['入住日期', '住宿地點', '負責人', '房型', '間數', '晚數', '每晚單價 (TWD)', '小計 (TWD)', '繳費狀態', '備註'], 'sHeader'),
+          ...sortedStays.map(st => {
+            const price = Number(st.price) || 0;
+            const rooms = Number(st.rooms) || 1;
+            const nights = Number(st.nights) || 1;
+            const sub = price * rooms * nights;
+            return buildXmlRow([
+              st.date || st.dateLabel || '',
+              st.location || '',
+              st.person || '',
+              st.roomType || '',
+              rooms,
+              nights,
+              price,
+              sub,
+              st.paid ? '已繳' : '未繳',
+              st.note || ''
+            ]);
+          })
+        ];
+
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:html="http://www.w3.org/TR/REC-html40">
+  <Styles>
+    <Style ss:ID="Default" ss:Name="Normal">
+      <Alignment ss:Vertical="Center"/>
+      <Font ss:FontName="Noto Sans TC" ss:Size="11" ss:Color="#0F172A"/>
+    </Style>
+    <Style ss:ID="sTitle">
+      <Font ss:FontName="Noto Sans TC" ss:Size="14" ss:Bold="1" ss:Color="#0F766E"/>
+    </Style>
+    <Style ss:ID="sSection">
+      <Interior ss:Color="#F0FDFA" ss:Pattern="Solid"/>
+      <Font ss:FontName="Noto Sans TC" ss:Size="11" ss:Bold="1" ss:Color="#0F766E"/>
+    </Style>
+    <Style ss:ID="sHeader">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+      <Interior ss:Color="#0F766E" ss:Pattern="Solid"/>
+      <Font ss:FontName="Noto Sans TC" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sData">
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sBold">
+      <Font ss:FontName="Noto Sans TC" ss:Size="11" ss:Bold="1" ss:Color="#0F172A"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sNum">
+      <NumberFormat ss:Format="#,##0"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sNumBold">
+      <NumberFormat ss:Format="#,##0"/>
+      <Font ss:FontName="Noto Sans TC" ss:Size="11" ss:Bold="1" ss:Color="#0F766E"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+      </Borders>
+    </Style>
+  </Styles>
+  ${buildXmlWorksheet('結算總覽', [130, 85, 95, 95, 85, 85, 95, 130], summaryRows)}
+  ${buildXmlWorksheet('每日開銷明細', [95, 85, 150, 70, 110, 95, 95, 150], expenseRows)}
+  ${buildXmlWorksheet('已繳公費紀錄', [85, 75, 75, 95, 180], paymentRows)}
+  ${buildXmlWorksheet('住宿費用明細', [95, 110, 70, 80, 55, 55, 95, 95, 70, 150], stayRows)}
+</Workbook>`;
+
+        const blob = new Blob(['\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const fileName = `寶島旅遊2026_結算報表_${getFileDateTag()}.xls`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        showToast(`已匯出 Excel：${fileName}`);
+      } catch (err) {
+        showToast('匯出 Excel 發生錯誤，請稍後再試');
+      }
+    };
+
+    // =========================================================================
+    // 8. 互動操作與彈窗（行程、住宿、開銷、繳款、個人查帳明細、刪除確認）
     // =========================================================================
     window.toggleFlight = function() { ui.flightOpen = !ui.flightOpen; render(); };
     window.selectDay = function(day) { ui.selectedDay = day; render(); };
@@ -1232,7 +1808,7 @@
               <input id="fItTitle" type="text" oninput="onItineraryTitleInput()" value="${esc(item.title)}" placeholder="例如：奇美博物館" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">導航地點／Google 地圖連結（選填，留空或隨景點名稱更新）</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">導航地點／Google 地圖連結（留空或隨景點名稱自動更新）</label>
               <input id="fItMapQuery" type="text" oninput="onItineraryMapInput()" value="${esc(existingMap || existingTitle)}" placeholder="留空將自動以景點名稱導航，或貼上 Google 地圖連結" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
@@ -1268,7 +1844,6 @@
       const rawMap = document.getElementById('fItMapQuery').value.trim();
       const note = document.getElementById('fItNote').value.trim();
 
-      // 若導航地點留空，或原本與舊的景點名稱相同，自動同步更新為新景點名稱
       const mapQuery = (!rawMap || (itineraryModalState.oldTitle && rawMap === itineraryModalState.oldTitle))
         ? title
         : rawMap;
@@ -1439,8 +2014,8 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">分類</label>
               <select id="fExCat" onchange="onExpenseCatChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-                <option value="油錢與交通" ${cat === '油錢與交通' ? 'selected' : ''}>⛽ 油錢與交通</option>
                 <option value="餐飲費用" ${cat === '餐飲費用' ? 'selected' : ''}>🍽️ 餐飲費用</option>
+                <option value="油錢與交通" ${cat === '油錢與交通' ? 'selected' : ''}>⛽ 油錢與交通</option>
                 <option value="門票與其他" ${cat === '門票與其他' ? 'selected' : ''}>🎫 門票與其他</option>
               </select>
             </div>
@@ -1585,13 +2160,13 @@
           </div>
           <div class="space-y-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">日期</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">繳款日期</label>
               <input id="fPayDay" type="text" value="${esc(dayVal)}" placeholder="例如：12/09 或 Day 2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">付款人</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">繳款人</label>
                 <select id="fPayFrom" onchange="updatePayQuickFillBtn()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
                   <option value="志權" ${from === '志權' ? 'selected' : ''}>志權</option>
                   <option value="雅莉" ${from === '雅莉' ? 'selected' : ''}>雅莉</option>
@@ -1664,7 +2239,7 @@
       const from = document.getElementById('fPayFrom').value;
       const to = document.getElementById('fPayTo').value;
       const amount = Number(document.getElementById('fPayAmt').value);
-      if (from === to) return showToast('付款人與收款人不能相同');
+      if (from === to) return showToast('繳款人與收款人不能相同');
       if (!amount || amount <= 0) return showToast('請輸入大於 0 的金額');
 
       const day = document.getElementById('fPayDay').value.trim() || getTodayMonthDay();
@@ -1933,7 +2508,7 @@
     };
 
     // =========================================================================
-    // 8. 複製完整 LINE 結算明細
+    // 9. 複製完整 LINE 結算明細
     // =========================================================================
     window.copyLineSettlement = function() {
       const s = calcExpenseSettlement();
@@ -1981,15 +2556,13 @@
     };
 
     // =========================================================================
-    // 9. DOMContentLoaded 安全初始化與事件綁定
+    // 10. DOMContentLoaded 安全初始化與事件綁定
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
-      // 1. 先從本機快取載入並立即渲染，絕不白屏
       data = loadLocalData();
       render();
       updateSyncPill();
 
-      // 2. 綁定導覽列、同步按鈕與彈窗背景點擊
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           ui.activeTab = btn.dataset.tab;
@@ -2008,17 +2581,16 @@
         });
       }
 
-      // 3. 背景非同步拉取雲端資料並設定每 20 秒自動同步
       syncFromCloud(false);
 
       setInterval(() => {
-        if (document.visibilityState === 'visible' && !ui.modalOpen) {
+        if (document.visibilityState === 'visible' && !ui.modalOpen && !ui.reportOpen) {
           syncFromCloud(false);
         }
       }, 20000);
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && !ui.modalOpen) {
+        if (document.visibilityState === 'visible' && !ui.modalOpen && !ui.reportOpen) {
           syncFromCloud(false);
         }
       });
