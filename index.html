@@ -135,28 +135,28 @@
       { value: '門票與其他', label: '🎫 門票與其他', type: 'other' }
     ];
 
-    // 雅莉 12/9（去程）與 12/10（回程）Klook 阿里山專車獨立行程（與大部隊分開顯示）
+    // 雅莉 12/10（去程）與 12/11（回程）Klook 阿里山專車獨立行程（與大部隊分開顯示）
     const YALI_ITINERARY = {
-      2: {
+      3: {
         title: '雅莉 Klook 阿里山去程專車',
-        subtitle: '12/9 (三) 嘉義出發 → 阿里山國家森林遊樂區',
+        subtitle: '12/10 (四) 嘉義出發 → 阿里山國家森林遊樂區',
         items: [
-          { id: 'yali-2-1', time: '08:45 - 09:00', title: '【1號上車點】嘉義火車站附近-嘉義市立美術館前 報到', note: '09:00發車', mapQuery: '嘉義市立美術館' },
-          { id: 'yali-2-2', time: '09:25 - 09:30', title: '【2號上車點】嘉義高鐵站-2號出口外大客車停靠區 報到', note: '09:30發車', mapQuery: '高鐵嘉義站' },
-          { id: 'yali-2-3', time: '10:40 - 11:40', title: '二延平步道', note: '阿里山公路沿線景觀步道', mapQuery: '二延平步道' },
-          { id: 'yali-2-4', time: '12:50', title: '阿里山國家森林遊樂區', note: '贈門票，去程行程結束', mapQuery: '阿里山國家森林遊樂區' }
+          { id: 'yali-3-go-1', time: '08:45 - 09:00', title: '【1號上車點】嘉義火車站附近-嘉義市立美術館前 報到', note: '09:00發車', mapQuery: '嘉義市立美術館' },
+          { id: 'yali-3-go-2', time: '09:25 - 09:30', title: '【2號上車點】嘉義高鐵站-2號出口外大客車停靠區 報到', note: '09:30發車', mapQuery: '高鐵嘉義站' },
+          { id: 'yali-3-go-3', time: '10:40 - 11:40', title: '二延平步道', note: '阿里山公路沿線景觀步道', mapQuery: '二延平步道' },
+          { id: 'yali-3-go-4', time: '12:50', title: '阿里山國家森林遊樂區', note: '贈門票，去程行程結束', mapQuery: '阿里山國家森林遊樂區' }
         ]
       },
-      3: {
+      4: {
         title: '雅莉 Klook 阿里山回程專車',
-        subtitle: '12/10 (四) 阿里山出發 → 奮起湖 → 觸口 → 嘉義市區',
+        subtitle: '12/11 (五) 阿里山出發 → 奮起湖 → 觸口 → 嘉義市區',
         items: [
-          { id: 'yali-3-1', time: '13:20 - 13:30', title: '阿里山國家森林遊樂區－大巴迴車處 報到', note: '13:30準時發車', mapQuery: '阿里山國家森林遊樂區' },
-          { id: 'yali-3-2', time: '14:30 - 15:50', title: '抵達奮起湖老街', note: '贈老街第一家甜甜圈 1 顆', mapQuery: '奮起湖老街' },
-          { id: 'yali-3-3', time: '16:50 - 17:20', title: '抵達觸口遊客中心（鄒族逐鹿文創園區）', note: 'Klook 專車沿線景點', mapQuery: '觸口遊客中心 鄒族逐鹿文創園區' },
-          { id: 'yali-3-4', time: '18:05', title: '嘉義高鐵站－2號出口外大客車停靠區', note: '1號下車點', mapQuery: '高鐵嘉義站' },
-          { id: 'yali-3-5', time: '18:40', title: '嘉義火車站附近-嘉義市立美術館前', note: '2號下車點', mapQuery: '嘉義市立美術館' },
-          { id: 'yali-3-6', time: '18:50', title: '文化路夜市', note: '3號下車點，回程行程結束', mapQuery: '嘉義文化路夜市' }
+          { id: 'yali-4-back-1', time: '13:20 - 13:30', title: '阿里山國家森林遊樂區－大巴迴車處 報到', note: '13:30準時發車', mapQuery: '阿里山國家森林遊樂區' },
+          { id: 'yali-4-back-2', time: '14:30 - 15:50', title: '抵達奮起湖老街', note: '贈老街第一家甜甜圈 1 顆', mapQuery: '奮起湖老街' },
+          { id: 'yali-4-back-3', time: '16:50 - 17:20', title: '抵達觸口遊客中心（鄒族逐鹿文創園區）', note: 'Klook 專車沿線景點', mapQuery: '觸口遊客中心 鄒族逐鹿文創園區' },
+          { id: 'yali-4-back-4', time: '18:05', title: '嘉義高鐵站－2號出口外大客車停靠區', note: '1號下車點', mapQuery: '高鐵嘉義站' },
+          { id: 'yali-4-back-5', time: '18:40', title: '嘉義火車站附近-嘉義市立美術館前', note: '2號下車點', mapQuery: '嘉義市立美術館' },
+          { id: 'yali-4-back-6', time: '18:50', title: '文化路夜市', note: '3號下車點，回程行程結束', mapQuery: '嘉義文化路夜市' }
         ]
       }
     };
@@ -607,7 +607,7 @@
           </div>
         </div>
 
-        <!-- Day 2 & Day 3 專屬切換器：大部隊 vs 雅莉行程 -->
+        <!-- Day 3 & Day 4 專屬切換器：大部隊 vs 雅莉行程 -->
         ${hasYali ? `
           <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/80 rounded-2xl mb-3">
             <button type="button" onclick="setItineraryView('main')"
